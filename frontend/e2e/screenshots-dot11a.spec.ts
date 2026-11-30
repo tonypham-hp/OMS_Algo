@@ -28,7 +28,7 @@ async function open(page: Page, continuous: boolean) {
 
 test('bảng giá · phiên liên tục', async ({ page }) => {
   await open(page, true)
-  await page.getByTestId('price-board').locator('.ag-row[row-id="HPG"] .ag-cell[col-id="ask1"]').click()
+  await page.getByTestId('price-board').locator('.ag-row[row-id="HPG"] .ag-cell[col-id="symbol"]').first().click()
   await page.clock.runFor(500)
   await shot(page, 'bang-gia-lien-tuc')
 })
@@ -68,7 +68,8 @@ test('panel Bảng giá trong Bàn làm việc', async ({ page }) => {
   await page.getByRole('tab', { name: /^Bảng giá/ }).first().click()
   const panel = page.locator('[data-ws-panel="board-1"]')
   await expect(panel.locator('.ag-row[row-id="HPG"]').first()).toBeVisible()
-  await panel.locator('.ag-row[row-id="HPG"] .ag-cell[col-id="ask1"]').click()
+  // Chọn dòng HPG: cả nhóm liên kết (Sổ lệnh 3 mức, Phiếu lệnh) đổi theo.
+  await panel.locator('.ag-row[row-id="HPG"] .ag-cell[col-id="symbol"]').first().click()
   await page.clock.runFor(1_000)
   await shot(page, 'panel-ban-lam-viec')
 })

@@ -177,7 +177,12 @@ test.describe('Bàn làm việc (/ban-lam-viec)', () => {
     await page.keyboard.press('Alt+1')
     await expect.poll(focusedPanel).toBe('watchlist-1')
     await panel(page, 'watchlist-1').locator('.ag-row[row-id="ACB"] .ag-cell[col-id="symbol"]').first().click()
+    // Alt+1 đưa focus vào panel sau vài khung hình: chờ ô ACB nhận focus và cả nhóm đổi mã rồi mới đi tiếp.
+    const focusedRow = () => page.evaluate(() => document.activeElement?.closest('[row-id]')?.getAttribute('row-id') ?? null)
+    await expect.poll(focusedRow).toBe('ACB')
+    await expect(ticketSymbol(page)).toHaveText('ACB')
     await page.keyboard.press('ArrowDown')
+    await expect(ticketSymbol(page)).toHaveText('FPT')
     await page.keyboard.press('ArrowDown')
     await expect(ticketSymbol(page)).toHaveText('HPG')
     const rowIndex = () => page.evaluate(() => Number(document.activeElement?.closest('[aria-rowindex]')?.getAttribute('aria-rowindex') ?? 0))

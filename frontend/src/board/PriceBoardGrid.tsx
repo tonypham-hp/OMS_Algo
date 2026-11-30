@@ -1,6 +1,6 @@
 import '@/styles/board.css'
 import { AgGridReact } from 'ag-grid-react'
-import type { CellClickedEvent, CellFocusedEvent, CellKeyDownEvent, ColumnMovedEvent, ColumnPinnedEvent, ColumnResizedEvent, GridApi, GridReadyEvent, RowClassRules, RowDragEndEvent } from 'ag-grid-community'
+import type { CellClickedEvent, CellFocusedEvent, ColumnMovedEvent, ColumnPinnedEvent, ColumnResizedEvent, GridApi, GridReadyEvent, RowClassRules, RowDragEndEvent } from 'ag-grid-community'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useAppearanceStore } from '@/store/appearance.store'
@@ -118,11 +118,20 @@ export function PriceBoardGrid({
     return rows
   }, [])
 
+  /** Thay toàn bộ dòng. Áp hết giao dịch async đang chờ trước (nếu không, giao dịch cũ nhắm vào dòng đã bị bỏ: lỗi #4). */
+  const replaceRows = useCallback(
+    (api: GridApi<SymbolQuote>) => {
+      api.flushAsyncTransactions()
+      api.setGridOption('rowData', collectRows())
+    },
+    [collectRows],
+  )
+
   // Đổi danh sách mã (tab, bộ lọc, danh mục): thay toàn bộ dòng; AG Grid giữ dòng cũ theo getRowId.
   useEffect(() => {
     symbolsRef.current = symbols
-    apiRef.current?.setGridOption('rowData', collectRows())
-  }, [symbols, collectRows])
+    if (apiRef.current) replaceRows(apiRef.current)
+  }, [symbols, replaceRows])
 
   // Giá đổi: chỉ gửi dòng có quote mới.
   useEffect(
@@ -136,7 +145,7 @@ export function PriceBoardGrid({
           sentRef.current.size < symbolsRef.current.length &&
           symbolsRef.current.some((symbol) => !sentRef.current.has(symbol) && selectQuote(state, symbol))
         ) {
-          api.setGridOption('rowData', collectRows())
+          replaceRows(api)
           return
         }
         // Chỉ gửi dòng đang trong khung nhìn (± đệm); dòng ngoài khung ghi "cũ" và bù khi cuộn tới (catchUp).
@@ -154,7 +163,7 @@ export function PriceBoardGrid({
         }
         if (update.length > 0) api.applyTransactionAsync({ update })
       }),
-    [collectRows, context],
+    [collectRows, context, replaceRows],
   )
 
   /** Cuộn / đổi kích thước: áp giá mới nhất cho dòng vừa vào khung (ô mới dựng không nhấp nháy, xem cells.ts). */
@@ -185,13 +194,11 @@ export function PriceBoardGrid({
     if (updateBoardContext(context, { reorderable })) apiRef.current?.refreshCells({ columns: ['symbol'], force: true })
   }, [context, reorderable])
 
-  // Mã đang chọn: tô dòng.
+  // Mã đang chọn: tô dòng. Đặt lại rowClassRules (object mới) để AG Grid áp lại lớp cho dòng đang hiện mà KHÔNG dựng lại
+  // dòng (redrawRows dựng lại và trả focus về ô, giành focus của panel/hộp vừa mở bằng Enter).
   useEffect(() => {
-    const previous = context.selectedSymbol
     if (!updateBoardContext(context, { selectedSymbol })) return
-    const api = apiRef.current
-    const rowNodes = [previous, selectedSymbol].flatMap((symbol) => (symbol ? [api?.getRowNode(symbol)].filter((node) => node !== undefined) : []))
-    if (api && rowNodes.length > 0) api.redrawRows({ rowNodes })
+    apiRef.current?.setGridOption('rowClassRules', { ...ROW_CLASS_RULES })
   }, [context, selectedSymbol])
 
   // Cài đặt cột đã lưu → bảng (đổi từ hộp chọn cột hoặc nạp theo tài khoản).
@@ -266,34 +273,45 @@ export function PriceBoardGrid({
     [onSelect],
   )
 
-  const onCellKeyDown = useCallback(
-    (event: CellKeyDownEvent<SymbolQuote>) => {
-      const keyboard = event.event as KeyboardEvent | null | undefined
-      const symbol = event.data?.symbol
-      if (!keyboard || !symbol || keyboard.ctrlKey || keyboard.metaKey || keyboard.altKey) return
-      const key = keyboard.key.toLowerCase()
-      if (key === 'enter' && onOpenBook) {
-        keyboard.preventDefault()
-        onOpenBook(symbol)
-      } else if (tradeKeys && (key === 'b' || key === 's') && onOpenTicket) {
-        keyboard.preventDefault()
-        onOpenTicket(symbol, key === 'b' ? 'BUY' : 'SELL')
-      } else if (key === 'w' && onToggleWatch) {
-        keyboard.preventDefault()
-        onToggleWatch(symbol)
-      }
-    },
-    [onOpenBook, onOpenTicket, onToggleWatch, tradeKeys],
-  )
+  // Phím của bảng giá trên ô đang focus: Enter (Sổ lệnh 3 mức), B/S (phiếu), W (theo dõi). Bắt ở pha capture trên khung
+  // bảng và chặn lại, để AG Grid không xử lý tiếp (Enter của AG Grid kéo focus về ô, giành focus của panel vừa mở).
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  const keysRef = useRef({ onOpenBook, onOpenTicket, onToggleWatch, tradeKeys })
+  useEffect(() => {
+    keysRef.current = { onOpenBook, onOpenTicket, onToggleWatch, tradeKeys }
+  })
+  useEffect(() => {
+    const wrapper = wrapperRef.current
+    if (!wrapper) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (!target?.closest('.ag-cell')) return
+      const symbol = target.closest('[row-id]')?.getAttribute('row-id')
+      if (!symbol) return
+      const keys = keysRef.current
+      const key = event.key.toLowerCase()
+      let handled = true
+      if (key === 'enter' && keys.onOpenBook) keys.onOpenBook(symbol)
+      else if (keys.tradeKeys && (key === 'b' || key === 's') && keys.onOpenTicket) keys.onOpenTicket(symbol, key === 'b' ? 'BUY' : 'SELL')
+      else if (key === 'w' && keys.onToggleWatch) keys.onToggleWatch(symbol)
+      else handled = false
+      if (!handled) return
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    wrapper.addEventListener('keydown', onKeyDown, true)
+    return () => wrapper.removeEventListener('keydown', onKeyDown, true)
+  }, [])
 
   const onGridReady = useCallback(
     (event: GridReadyEvent<SymbolQuote>) => {
       apiRef.current = event.api
       liveGrids.add(event.api)
       applyColumns(event.api)
-      event.api.setGridOption('rowData', collectRows())
+      replaceRows(event.api)
     },
-    [applyColumns, collectRows],
+    [applyColumns, replaceRows],
   )
 
   useEffect(
@@ -306,7 +324,7 @@ export function PriceBoardGrid({
 
   const rowHeight = boardRowHeight(density)
   return (
-    <div className={cn('bp-grid', className)} data-testid="price-board" data-compact={compact || undefined}
+    <div ref={wrapperRef} className={cn('bp-grid', className)} data-testid="price-board" data-compact={compact || undefined}
       data-demo-id={rendered ? (compact ? 'price-board-compact-ready' : 'price-board-ready') : undefined}
       role="region" aria-label={label}>
       <AgGridReact<SymbolQuote>
@@ -332,7 +350,6 @@ export function PriceBoardGrid({
         onCellClicked={onCellClicked}
         onCellDoubleClicked={(event) => event.data && onOpenTicket?.(event.data.symbol)}
         onCellFocused={onCellFocused}
-        onCellKeyDown={onCellKeyDown}
         // Một điểm dừng Tab: Tab / Shift+Tab rời bảng, đi trong bảng bằng mũi tên (mẫu Grid WAI-ARIA).
         tabToNextCell={() => false}
         tabToNextHeader={() => false}

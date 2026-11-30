@@ -121,8 +121,11 @@ test.describe('bàn phím (mẫu Grid WAI-ARIA)', () => {
     await expect(ticket(page)).toBeVisible()
     await expect(ticket(page).getByRole('button', { name: 'Bán', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(ticket(page).getByRole('combobox', { name: 'Mã' })).toContainText(target)
+    // B/S đưa focus vào ô Khối lượng (sau vài khung hình): chờ xong rồi mới quay lại bảng.
+    await expect(ticket(page).locator('#total_qty')).toBeFocused()
 
     await cell(page, 'MWG', 'symbol').click()
+    await expect.poll(async () => (await focused(page)).row).toBe('MWG')
     await page.keyboard.press('b')
     await expect(ticket(page).getByRole('button', { name: 'Mua', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(ticket(page).getByRole('combobox', { name: 'Mã' })).toContainText('MWG')
