@@ -34,6 +34,18 @@ export function connectMarketFeed(): () => void {
   }
 }
 
+/** Số đo cho benchmark (chỉ dev / bản đo): số lần xả bộ đệm, số delta đã nhận từ Worker. */
+const stressStats = { updates: 0, messages: 0 }
+if (STRESS_ENABLED && typeof window !== 'undefined') {
+  ;(window as unknown as { __omsMarketStats?: () => object }).__omsMarketStats = () => ({
+    flushes: marketBuffer.flushCount(),
+    batches: useMarketStore.getState().batches,
+    workerMessages: stressStats.messages,
+    workerUpdates: stressStats.updates,
+    extraSymbols: useMarketStore.getState().extra_quotes.length,
+  })
+}
+
 /** Chế độ tải: nguồn giả chạy trong Web Worker, đẩy delta vào CÙNG bộ đệm. */
 function startStressFeed(): () => void {
   const config = readStress()
@@ -41,6 +53,8 @@ function startStressFeed(): () => void {
   const worker = new Worker(new URL('./stressFeed.worker.ts', import.meta.url), { type: 'module' })
   worker.onmessage = (event: MessageEvent<{ type: 'init'; quotes: SymbolQuote[] } | { type: 'updates'; updates: QuoteUpdate[] }>) => {
     const message = event.data
+    stressStats.messages += 1
+    stressStats.updates += message.type === 'init' ? message.quotes.length : message.updates.length
     marketBuffer.pushUpdates(message.type === 'init' ? message.quotes : message.updates)
   }
   worker.postMessage(config)

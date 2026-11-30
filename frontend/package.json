@@ -20,7 +20,9 @@
     "screenshots:dot9": "playwright test e2e/screenshots-dot9.spec.ts --project=desktop-1440",
     "screenshots:dot10a": "playwright test e2e/screenshots-dot10a.spec.ts --project=desktop-1440",
     "screenshots:dot10b": "playwright test e2e/screenshots-dot10b.spec.ts --project=desktop-1440",
-    "perf:workspace": "node scripts/perf-workspace.mjs"
+    "screenshots:dot11a": "playwright test e2e/screenshots-dot11a.spec.ts --project=desktop-1440",
+    "perf:workspace": "node scripts/perf-workspace.mjs",
+    "perf:board": "node scripts/perf-board.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
