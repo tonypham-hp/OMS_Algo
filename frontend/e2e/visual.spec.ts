@@ -46,6 +46,8 @@ for (const variant of VARIANTS) {
         await expect(demoId(page, screen.ready)).toBeVisible({ timeout: 100 })
       }).toPass({ timeout: 30_000 })
       await page.clock.pauseAt(new Date(FIXED_NOW.getTime() + 12_000))
+      // Giá vào UI theo khung hình (Đợt 11A); đồng hồ dừng thì rAF cũng dừng: xả nốt nhịp cuối.
+      await page.evaluate(() => (window as unknown as { __omsFlushMarket?: () => void }).__omsFlushMarket?.())
       await expect(page.getByRole('status').filter({ hasText: /^Đang tải/ })).toHaveCount(0)
       await expect(page).toHaveScreenshot(`${screen.id}-${variant.id}.png`, {
         animations: 'disabled',

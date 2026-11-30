@@ -1,0 +1,25 @@
+/* Bảng giá (Đợt 11A): bổ sung cho theme AG Grid (src/board/agGrid.ts). Chỉ dùng biến token, không mã màu. */
+.bp-grid {
+  --board-font-size: 0.8125rem;
+}
+:root[data-density="compact"] .bp-grid {
+  --board-font-size: 0.75rem;
+}
+.bp-grid .ag-cell.bp-num,
+.bp-grid .bp-num-header .ag-header-cell-label {
+  justify-content: flex-end;
+  text-align: right;
+}
+.bp-grid .ag-cell.bp-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.bp-grid .ag-cell.bp-symbol {
+  font-weight: 600;
+}
+.bp-grid .ag-header-group-cell-label {
+  justify-content: center;
+}
+.bp-grid .ag-row.bp-row-selected {
+  background-color: var(--nav-active);
+}

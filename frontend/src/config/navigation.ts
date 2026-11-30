@@ -9,6 +9,7 @@ import {
   Scale,
   SlidersHorizontal,
   SquarePen,
+  Table2,
   type LucideIcon,
 } from 'lucide-react'
 import type { Role } from '@/types'
@@ -39,6 +40,7 @@ export const NAV_SECTIONS: ReadonlyArray<NavSection> = [
     title: 'Giao dịch',
     items: [
       { label: 'Bàn làm việc', icon: LayoutPanelLeft, path: '/ban-lam-viec', permission: 'place_order' },
+      { label: 'Bảng giá', icon: Table2, path: '/bang-gia', permission: 'place_order' },
       { label: 'Đặt lệnh', icon: SquarePen, path: '/dat-lenh', permission: 'place_order' },
       { label: 'Sổ lệnh', icon: ListOrdered, path: '/so-lenh', permission: 'order_book' },
       { label: 'Mẫu chiến lược', icon: LayoutTemplate, path: '/mau-chien-luoc', permission: 'place_order' },

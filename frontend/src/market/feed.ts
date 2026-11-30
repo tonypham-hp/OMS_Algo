@@ -8,6 +8,11 @@ import { createTickBuffer, type QuoteUpdate } from './tickBuffer'
 
 export const marketBuffer = createTickBuffer({ onFlush: (batch) => useMarketStore.getState().applyMarketBatch(batch) })
 
+// Test e2e dừng đồng hồ (page.clock) thì rAF cũng dừng: cho test xả bộ đệm sau khi dừng ở một mốc. Chỉ bản dev.
+if (import.meta.env.DEV && typeof window !== "undefined") {
+  ;(window as unknown as { __omsFlushMarket?: () => void }).__omsFlushMarket = () => marketBuffer.flushNow()
+}
+
 /** Đăng ký nhận giá; trả hàm hủy. Ảnh chụp ĐẦU TIÊN vào store ngay (không chờ khung hình) để màn đầu có dữ liệu. */
 export function connectMarketFeed(): () => void {
   let first = true
