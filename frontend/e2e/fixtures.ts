@@ -156,8 +156,11 @@ export async function placeIceberg(page: Page, options: { qty?: string; slice?: 
 
 /** Chọn loại lệnh ở màn Đặt lệnh. Chờ form nạp xong (mã mặc định đã hiện), mở lại danh sách nếu nó bị đóng giữa chừng. */
 export async function chooseStrategy(page: Page, label: string) {
-  const combobox = page.getByRole('combobox', { name: /^Loại lệnh/ })
-  await expect(page.getByRole('combobox', { name: 'Mã' })).not.toHaveText('')
+  // Chờ đúng phiếu lệnh đã hiện: route Đặt lệnh tải lười (từ Đợt 11A chunk lớn hơn vì có bảng giá AG Grid), trong lúc
+  // chờ màn cũ (Sổ lệnh) vẫn còn và cũng có ô lọc tên "Loại lệnh" / "Mã".
+  await expect(page.locator('#strategy_type')).toBeVisible()
+  const combobox = page.locator('#strategy_type')
+  await expect(page.locator('#symbol')).not.toHaveText('')
   await expect(async () => {
     if ((await combobox.getAttribute('aria-expanded')) !== 'true') await combobox.click()
     await page.getByRole('option', { name: label, exact: true }).click({ timeout: 2_000 })

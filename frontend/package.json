@@ -1,7 +1,7 @@
 {
   "name": "frontend",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,13 +20,17 @@
     "screenshots:dot9": "playwright test e2e/screenshots-dot9.spec.ts --project=desktop-1440",
     "screenshots:dot10a": "playwright test e2e/screenshots-dot10a.spec.ts --project=desktop-1440",
     "screenshots:dot10b": "playwright test e2e/screenshots-dot10b.spec.ts --project=desktop-1440",
-    "perf:workspace": "node scripts/perf-workspace.mjs"
+    "screenshots:dot11a": "playwright test e2e/screenshots-dot11a.spec.ts --project=desktop-1440",
+    "perf:workspace": "node scripts/perf-workspace.mjs",
+    "perf:board": "node scripts/perf-board.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
     "@hookform/resolvers": "^7.0.3",
     "@tailwindcss/vite": "^4.3.4",
     "@tanstack/react-query": "^5.106.1",
+    "ag-grid-community": "36.3.0",
+    "ag-grid-react": "36.3.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "dockview-react": "8.10.0",

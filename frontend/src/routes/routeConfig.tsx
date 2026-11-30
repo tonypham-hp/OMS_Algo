@@ -21,6 +21,7 @@ const RulePacks = lazy(() => import('@/pages/RulePacks'))
 const Glossary = lazy(() => import('@/pages/Glossary'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const Workspace = lazy(() => import('@/pages/Workspace'))
+const PriceBoard = lazy(() => import('@/pages/PriceBoard'))
 const Forbidden = lazy(() => import('@/pages/Forbidden'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
@@ -57,6 +58,8 @@ export const routes: RouteObject[] = [
               { path: '/dat-lenh', element: page(PlaceOrder) },
               // Bàn làm việc (Đợt 10A): mọi vai trò đặt được lệnh; khách hàng mặc định bố cục Cơ bản.
               { path: '/ban-lam-viec', element: page(Workspace) },
+              // Bảng giá (Đợt 11A): bảng giá chứng khoán đầy đủ cột; bấm giá để điền phiếu lệnh.
+              { path: '/bang-gia', element: page(PriceBoard) },
               { path: '/mau-chien-luoc', element: page(StrategyTemplates) },
             ],
           },

@@ -48,9 +48,9 @@ export function showPanel(api: DockviewApi, kind: PanelKind): IDockviewPanel {
 
 /**
  * B / S: mở Phiếu lệnh Mua / Bán với mã của panel đang chọn (hoặc nhóm của nó) và đưa focus vào ô Khối lượng.
- * Chỉ mở phiếu: người dùng vẫn phải bấm Đặt lệnh rồi Xác nhận.
+ * Chỉ mở phiếu: người dùng vẫn phải bấm Đặt lệnh rồi Xác nhận. Không truyền chiều (bấm đúp dòng bảng giá): giữ chiều đang chọn.
  */
-export function openTicket(api: DockviewApi, side: 'BUY' | 'SELL'): IDockviewPanel {
+export function openTicket(api: DockviewApi, side?: 'BUY' | 'SELL'): IDockviewPanel {
   const store = useWorkspaceStore.getState()
   const active = api.activePanel ?? undefined
   const activeParams = paramsOf(active)
@@ -63,7 +63,7 @@ export function openTicket(api: DockviewApi, side: 'BUY' | 'SELL'): IDockviewPan
   const ticket =
     api.panels.find((panel) => panelKind(panel) === 'ticket' && paramsOf(panel).group === group) ??
     addWorkspacePanel(api, 'ticket', active ? { referencePanel: active, direction: 'right' } : undefined, { group })
-  store.requestTicket(ticket.id, side)
+  if (side) store.requestTicket(ticket.id, side)
   focusPanel(ticket, '#total_qty')
   return ticket
 }

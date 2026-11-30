@@ -19,7 +19,9 @@ const VARIANTS = [
 
 const SCREENS = [
   { id: 'trung-tam', path: '/trung-tam', ready: 'kpi-running' },
-  { id: 'dat-lenh', path: '/dat-lenh', ready: 'orderbook3' },
+  { id: 'dat-lenh', path: '/dat-lenh', ready: 'price-board-compact-ready' },
+  // Đợt 11A: Bảng giá đầy đủ (phiên ATO: giá dự kiến, mã hạn chế đếm ngược).
+  { id: 'bang-gia', path: '/bang-gia', ready: 'price-board-ready' },
 ] as const
 
 async function openFrozen(page: Page, settings: object) {
@@ -46,6 +48,12 @@ for (const variant of VARIANTS) {
         await expect(demoId(page, screen.ready)).toBeVisible({ timeout: 100 })
       }).toPass({ timeout: 30_000 })
       await page.clock.pauseAt(new Date(FIXED_NOW.getTime() + 12_000))
+      // Giá vào UI theo khung hình (Đợt 11A); đồng hồ dừng thì rAF cũng dừng: xả nốt nhịp cuối.
+      await page.evaluate(() => {
+        const hooks = window as unknown as { __omsFlushMarket?: () => void; __omsFlushBoards?: () => void }
+        hooks.__omsFlushMarket?.()
+        hooks.__omsFlushBoards?.()
+      })
       await expect(page.getByRole('status').filter({ hasText: /^Đang tải/ })).toHaveCount(0)
       await expect(page).toHaveScreenshot(`${screen.id}-${variant.id}.png`, {
         animations: 'disabled',

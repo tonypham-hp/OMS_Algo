@@ -1,5 +1,5 @@
 import { OrderBook3 } from '@/components/OrderBook3'
-import { useMarketStore } from '@/store/market.store'
+import { selectQuote, useMarketStore } from '@/store/market.store'
 import { useUiStore } from '@/store/ui.store'
 import { OrderTicket } from './OrderTicket'
 import { PriceBoard } from './PriceBoard'
@@ -8,7 +8,7 @@ import { PriceBoard } from './PriceBoard'
 function SelectedOrderBook() {
   const selectedSymbol = useUiStore((state) => state.selectedSymbol)
   const pickPrice = useUiStore((state) => state.pickPrice)
-  const quote = useMarketStore((state) => state.quotes.find((item) => item.symbol === selectedSymbol))
+  const quote = useMarketStore((state) => selectQuote(state, selectedSymbol))
   const session = useMarketStore((state) => state.session)
   const loading = useMarketStore((state) => state.received_at === 0)
   return <OrderBook3 quote={quote} session={session} loading={loading} onPickPrice={pickPrice} />

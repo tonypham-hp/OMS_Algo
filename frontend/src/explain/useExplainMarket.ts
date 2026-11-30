@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useSystemParameters } from '@/hooks/useSystemConfig'
 import { useAuthStore } from '@/store/auth.store'
-import { useMarketStore } from '@/store/market.store'
+import { selectQuote, useMarketStore } from '@/store/market.store'
 import type { SystemParameterCode } from '@/types'
 import type { ExplainMarket } from './types'
 
@@ -13,7 +13,7 @@ export function useExplainMarket(symbol: string): ExplainMarket {
   const role = useAuthStore((state) => state.user?.role)
   const session = useMarketStore((state) => state.session)
   const quoteAge = useMarketStore((state) => state.quote_age_seconds)
-  const quote = useMarketStore((state) => state.quotes.find((item) => item.symbol === symbol))
+  const quote = useMarketStore((state) => selectQuote(state, symbol))
   const parameters = useSystemParameters(role === 'OPS')
 
   return useMemo(() => {
@@ -34,7 +34,7 @@ export function useExplainMarket(symbol: string): ExplainMarket {
 /** Bản không có hook, cho danh sách nhiều lệnh (Sổ lệnh, Trung tâm lệnh): không có ngưỡng cấu hình. */
 export function getBriefMarket(symbol: string): ExplainMarket {
   const state = useMarketStore.getState()
-  const quote = state.quotes.find((item) => item.symbol === symbol)
+  const quote = selectQuote(state, symbol)
   return {
     session: state.session,
     quote: quote ? { ref_price: quote.ref_price, last_price: quote.last_price, bid_price: quote.bid_price, ask_price: quote.ask_price } : null,
@@ -51,10 +51,10 @@ export function getBriefMarket(symbol: string): ExplainMarket {
 export function useBriefMarket(symbol: string): ExplainMarket {
   const session = useMarketStore((state) => state.session)
   const quoteAge = useMarketStore((state) => state.quote_age_seconds)
-  const ref = useMarketStore((state) => state.quotes.find((item) => item.symbol === symbol)?.ref_price)
-  const last = useMarketStore((state) => state.quotes.find((item) => item.symbol === symbol)?.last_price)
-  const bid = useMarketStore((state) => state.quotes.find((item) => item.symbol === symbol)?.bid_price)
-  const ask = useMarketStore((state) => state.quotes.find((item) => item.symbol === symbol)?.ask_price)
+  const ref = useMarketStore((state) => selectQuote(state, symbol)?.ref_price)
+  const last = useMarketStore((state) => selectQuote(state, symbol)?.last_price)
+  const bid = useMarketStore((state) => selectQuote(state, symbol)?.bid_price)
+  const ask = useMarketStore((state) => selectQuote(state, symbol)?.ask_price)
   return useMemo(
     () => ({
       session,

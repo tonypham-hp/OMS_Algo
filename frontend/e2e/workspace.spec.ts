@@ -156,9 +156,9 @@ test.describe('Bàn làm việc (/ban-lam-viec)', () => {
 
   test('duyệt hết panel chỉ bằng bàn phím: Alt+1…n, Tab vào bảng, mũi tên, Enter', async ({ page }) => {
     await openWorkspace(page)
-    // Mọi panel kể cả panel đang ẩn sau tab khác (Thuật toán đang chạy nằm sau tab Sổ lệnh).
+    // Mọi panel kể cả panel đang ẩn sau tab khác (Thuật toán đang chạy sau tab Sổ lệnh, Bảng giá sau tab Danh mục).
     const visible = await page.locator('[data-ws-tab]').count()
-    expect(visible).toBe(7)
+    expect(visible).toBe(8)
     const focusedPanel = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.closest('[data-ws-panel]')?.getAttribute('data-ws-panel'))
     const seen = new Set<string>()
     let previous: string | null | undefined = null
@@ -172,18 +172,25 @@ test.describe('Bàn làm việc (/ban-lam-viec)', () => {
     }
     expect(seen.size).toBe(visible)
 
-    // Danh mục: một điểm dừng Tab, đi bằng mũi tên, Enter chọn mã cho cả nhóm.
+    // Danh mục (Đợt 11A: bảng giá thu gọn, mẫu Grid): Tab vào bảng, mũi tên chọn dòng là chọn mã cho cả nhóm,
+    // Enter mở Sổ lệnh 3 mức cùng nhóm.
     await page.keyboard.press('Alt+1')
     await expect.poll(focusedPanel).toBe('watchlist-1')
-    await page.keyboard.press('Tab')
-    await expect(panel(page, 'watchlist-1').locator('[tabindex="0"]')).toHaveCount(1)
+    await panel(page, 'watchlist-1').locator('.ag-row[row-id="ACB"] .ag-cell[col-id="symbol"]').first().click()
+    // Alt+1 đưa focus vào panel sau vài khung hình: chờ ô ACB nhận focus và cả nhóm đổi mã rồi mới đi tiếp.
+    const focusedRow = () => page.evaluate(() => document.activeElement?.closest('[row-id]')?.getAttribute('row-id') ?? null)
+    await expect.poll(focusedRow).toBe('ACB')
+    await expect(ticketSymbol(page)).toHaveText('ACB')
     await page.keyboard.press('ArrowDown')
+    await expect(ticketSymbol(page)).toHaveText('FPT')
     await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('Enter')
     await expect(ticketSymbol(page)).toHaveText('HPG')
-    await page.keyboard.press('Control+End')
-    await expect(page.evaluate(() => document.activeElement?.closest('tr') === document.activeElement?.closest('tbody')?.lastElementChild)).resolves.toBe(true)
+    const rowIndex = () => page.evaluate(() => Number(document.activeElement?.closest('[aria-rowindex]')?.getAttribute('aria-rowindex') ?? 0))
+    const before = await rowIndex()
+    await page.keyboard.press('PageDown')
+    await expect.poll(rowIndex).toBeGreaterThan(before)
+    await page.keyboard.press('Enter')
+    await expect.poll(focusedPanel).toBe('depth-1')
 
     // Bảng phím tắt mở bằng "?" và đóng bằng Esc.
     await page.keyboard.press('Shift+Slash')

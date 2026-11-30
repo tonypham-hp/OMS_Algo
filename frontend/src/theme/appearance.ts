@@ -20,6 +20,10 @@ export interface AppearanceSettings {
   hideSensitive: boolean
   /** Phím tắt của Bàn làm việc và bảng phím tắt (Đợt 10A). */
   shortcuts: boolean
+  /** Bảng giá (Đợt 11A): đơn vị giá (mặc định nghìn đồng); phiếu lệnh luôn dùng đồng. */
+  boardPriceUnit: 'thousand' | 'dong'
+  /** Bảng giá: khối lượng theo cổ phiếu (1) hoặc đơn vị 10 cổ phiếu (10). */
+  boardVolumeScale: 1 | 10
 }
 
 /** Mặc định: Tối (chưa có lựa chọn đã lưu, hoặc localStorage lỗi). */
@@ -32,6 +36,8 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   flash: true,
   hideSensitive: false,
   shortcuts: true,
+  boardPriceUnit: 'thousand',
+  boardVolumeScale: 1,
 }
 
 export interface MediaEnvironment {
@@ -69,6 +75,8 @@ export function parseAppearance(raw: unknown): AppearanceSettings {
     flash: typeof value.flash === 'boolean' ? value.flash : DEFAULT_APPEARANCE.flash,
     hideSensitive: typeof value.hideSensitive === 'boolean' ? value.hideSensitive : DEFAULT_APPEARANCE.hideSensitive,
     shortcuts: typeof value.shortcuts === 'boolean' ? value.shortcuts : DEFAULT_APPEARANCE.shortcuts,
+    boardPriceUnit: pick(value.boardPriceUnit, ['thousand', 'dong'] as const, DEFAULT_APPEARANCE.boardPriceUnit),
+    boardVolumeScale: pick(value.boardVolumeScale, [1, 10] as const, DEFAULT_APPEARANCE.boardVolumeScale),
   }
 }
 

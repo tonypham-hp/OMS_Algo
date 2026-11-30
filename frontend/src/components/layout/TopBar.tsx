@@ -107,10 +107,11 @@ export function TopBar({ actions }: { actions?: ReactNode }) {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label={`Tài khoản ${user.display_name}`}
                 data-demo-id="account-menu"
                 className="hover:bg-nav-active/60 flex items-center gap-1 rounded-md px-2 py-1 text-right leading-tight whitespace-nowrap"
               >
+                {/* Tên đọc chứa đúng chữ đang hiện (WCAG 2.5.3 Label in Name): "Tài khoản <tên> <user · vai trò>". */}
+                <span className="sr-only">Tài khoản </span>
                 <span className="flex flex-col">
                   <span className="text-sm font-medium">{user.display_name}</span>
                   <span className="text-muted-foreground text-xs">

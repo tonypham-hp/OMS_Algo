@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label'
 import { STRATEGIES } from '@/config/strategies'
 import { useOrderPriceFields, useRepriceOrder } from '@/hooks/useOrders'
 import { formatNumber } from '@/lib/format'
-import { useMarketStore } from '@/store/market.store'
+import { selectQuote, useMarketStore } from '@/store/market.store'
 import type { OrderPriceField, ParentOrder, PriceFieldName } from '@/types'
 import { createRepriceSchema, type RepriceOrderValues } from './repriceOrderSchema'
 
@@ -29,7 +29,7 @@ interface RepriceOrderDialogProps {
 }
 
 function getQuote(symbol: string) {
-  return useMarketStore.getState().quotes.find((quote) => quote.symbol === symbol)
+  return selectQuote(useMarketStore.getState(), symbol)
 }
 
 function RepriceForm({

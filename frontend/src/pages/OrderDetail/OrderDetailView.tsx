@@ -19,7 +19,7 @@ import { OrderBookCard } from './OrderBookCard'
 import { OrderSummary } from './OrderSummary'
 import { ExplainCard } from '@/explain/ExplainCard'
 import { TermExampleContext } from '@/components/termContext'
-import { useMarketStore } from '@/store/market.store'
+import { selectQuote, useMarketStore } from '@/store/market.store'
 import { getTermExample } from './termExample'
 
 interface OrderDetailViewProps {
@@ -39,7 +39,7 @@ export function OrderDetailView({ id, embedded = false }: OrderDetailViewProps) 
   const detail = useOrderDetail(id)
   const error = order.error ?? detail.error
   const [highlightedEventId, setHighlightedEventId] = useState<string | null>(null)
-  const quote = useMarketStore((state) => state.quotes.find((item) => item.symbol === order.data?.symbol))
+  const quote = useMarketStore((state) => selectQuote(state, order.data?.symbol))
   const termExample = useMemo(() => getTermExample(order.data, detail.data, quote?.ref_price ?? null), [order.data, detail.data, quote?.ref_price])
 
   /** Cuộn tới event trong nhật ký và tô sáng, đưa focus vào dòng đó để người dùng bàn phím đọc tiếp. */

@@ -128,6 +128,8 @@ export function createMarketSimulator(options: SimulatorOptions = {}) {
   const extraSymbols = new Set(options.symbols ? [] : EXTRA_SYMBOLS.map((item) => item.symbol))
   const extraRandom = createDepthRandom(20_261_228)
   const extraDepthRandom = createDepthRandom(20_261_229)
+  // Đợt 11A: NN mua/bán mô phỏng dùng dãy riêng, để giá và sổ lệnh của mọi mã không đổi so với trước.
+  const foreignRandom = createDepthRandom(20_261_130)
   // Mã thêm ở Đợt 8B: mỗi mã một dãy random riêng (seed theo tên mã).
   const ownRandoms = new Map<string, { price: RandomFn; depth: RandomFn }>()
   const specialSymbols = new Set(options.symbols ? [] : SPECIAL_SYMBOLS.map((item) => item.symbol))
@@ -300,16 +302,38 @@ export function createMarketSimulator(options: SimulatorOptions = {}) {
     return withMatch(quote, getDisplayPrice(quote), qty)
   }
 
+  /**
+   * Thống kê trong ngày cho bảng giá (Đợt 11A): cao, thấp, bình quân gia quyền, KL nhà đầu tư nước ngoài mua/bán.
+   * NN mua/bán là phần MÔ PHỎNG của KL khớp, sinh bằng dãy random riêng (không làm lệch giá); chỉ để hiển thị,
+   * không đổi room ngoại (room chỉ đổi theo lệnh của OMS, xem adjustForeignRoom).
+   */
+  function withDayStats(quote: SymbolQuote, qty: number): SymbolQuote {
+    const previousVolume = quote.total_volume - qty
+    const previousAvg = quote.avg_price ?? quote.last_price
+    const avg = previousVolume > 0 ? (previousAvg * previousVolume + quote.last_price * qty) / quote.total_volume : quote.last_price
+    const foreign = quote.foreign_room !== undefined && foreignRandom() < 0.3 ? Math.floor((qty * foreignRandom() * 0.5) / QTY_LOT_SIZE) * QTY_LOT_SIZE : 0
+    const foreignBuy = foreignRandom() < 0.5
+    return {
+      ...quote,
+      high_price: Math.max(quote.high_price ?? quote.last_price, quote.last_price),
+      low_price: Math.min(quote.low_price ?? quote.last_price, quote.last_price),
+      avg_price: Math.round(avg),
+      foreign_buy_qty: (quote.foreign_buy_qty ?? 0) + (foreignBuy ? foreign : 0),
+      foreign_sell_qty: (quote.foreign_sell_qty ?? 0) + (foreignBuy ? 0 : foreign),
+    }
+  }
+
   /** Mã nào có KL khớp tăng trong nhịp này thì phát một tick khớp: giá khớp mới, KL phần tăng thêm. */
   function emitTrades(before: SymbolQuote[]) {
     const time = `${tradingDate}T${formatClock(simSeconds)}`
     const trades: MarketTrade[] = []
-    quotes.forEach((quote, index) => {
+    quotes = quotes.map((quote, index) => {
       const qty = quote.total_volume - (before[index]?.total_volume ?? 0)
-      if (qty <= 0) return
+      if (qty <= 0) return quote
       trades.push({ symbol: quote.symbol, time, price: quote.last_price, qty })
       const stats = dayStats.get(quote.symbol) ?? { value: 0, volume: 0 }
       dayStats.set(quote.symbol, { value: stats.value + quote.last_price * qty, volume: stats.volume + qty })
+      return withDayStats(quote, qty)
     })
     if (trades.length > 0 && tradeListeners.size > 0) tradeListeners.forEach((listener) => listener(trades))
   }

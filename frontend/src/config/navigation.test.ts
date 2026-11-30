@@ -44,6 +44,7 @@ describe('getNavSections', () => {
     expect(getAccessibleLabels('CUSTOMER')).toEqual([
       'Trung tâm lệnh',
       'Bàn làm việc',
+      'Bảng giá',
       'Đặt lệnh',
       'Sổ lệnh',
       'Mẫu chiến lược',

@@ -18,7 +18,7 @@ import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { SymbolStatusBadge } from '@/components/SymbolStatusBadge'
 import { useAuthStore } from '@/store/auth.store'
-import { useMarketStore } from '@/store/market.store'
+import { selectQuote, useMarketStore } from '@/store/market.store'
 import type { ParentOrder, Role } from '@/types'
 import { OrderActions } from './OrderActions'
 
@@ -57,8 +57,8 @@ const OrderRow = memo(function OrderRow({
 }: OrderRowProps) {
   const market = useBriefMarket(order.symbol)
   // Chỉ chọn trạng thái (chuỗi) để dòng không vẽ lại mỗi nhịp giá.
-  const tradingStatus = useMarketStore((state) => state.quotes.find((quote) => quote.symbol === order.symbol)?.trading_status)
-  const haltStatus = useMarketStore((state) => state.quotes.find((quote) => quote.symbol === order.symbol)?.halt?.status)
+  const tradingStatus = useMarketStore((state) => selectQuote(state, order.symbol)?.trading_status)
+  const haltStatus = useMarketStore((state) => selectQuote(state, order.symbol)?.halt?.status)
   return (
     <TableRow
       data-order-id={order.parent_order_id}

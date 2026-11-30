@@ -11,7 +11,7 @@ import { useOrderRules } from '@/hooks/useSystemConfig'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/auth.store'
-import { useMarketStore } from '@/store/market.store'
+import { selectQuote, useMarketStore } from '@/store/market.store'
 import { useUiStore } from '@/store/ui.store'
 import { describeTemplateParams, getVisibleTemplates } from '@/utils/strategyTemplates'
 
@@ -21,7 +21,7 @@ export default function StrategyTemplates() {
   const role = useAuthStore((state) => state.user?.role)
   const enabled = useOrderRules().data?.enabledStrategies
   const selectedSymbol = useUiStore((state) => state.selectedSymbol)
-  const quote = useMarketStore((state) => state.quotes.find((item) => item.symbol === selectedSymbol))
+  const quote = useMarketStore((state) => selectQuote(state, selectedSymbol))
   const nowSeconds = useMarketStore((state) => state.sim_seconds)
   const templates = getVisibleTemplates(role, enabled)
 

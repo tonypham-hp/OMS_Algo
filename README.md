@@ -107,6 +107,19 @@ VWAP, POV, HUNT). OMS tự chia thành lệnh con, gửi xuống Core, theo dõi
     - đặt cửa sổ lên màn hình khác (Chrome/Edge);
     - phiếu lệnh mini luôn nổi trên cùng (Document Picture-in-Picture);
     - đóng hết khi đăng xuất, khóa khi Demo.
+- **Bảng giá** (`/bang-gia`, Đợt 11A, [frontend-spec mục 25](docs/frontend-spec.md)): bảng giá chứng khoán VN trên AG Grid
+  Community (MIT).
+  - Nhóm cột Mã | Giá tham chiếu | Bên mua 3 mức | Khớp lệnh | Bên bán 3 mức | Khác (Tổng KL, Cao, Thấp, TB, NN mua/bán, room).
+    Giá mặc định nghìn đồng, 2 số lẻ (đổi được sang đồng); KL theo cổ phiếu hoặc ×10.
+  - Màu so với tham chiếu/trần/sàn kèm ký hiệu ▲ ▼ T S, nhấp nháy nền nhạt (tắt được, theo giảm chuyển động).
+  - ATO/ATC: giá dự kiến có nhãn "Dự kiến", dư mua/bán sau khớp dự kiến; mã hạn chế đếm ngược lượt khớp; mã tạm ngừng
+    hiện trạng thái.
+  - Tab HOSE/HNX/UPCoM theo ngày mô phỏng, VN30, ETF, Chứng quyền, danh mục theo dõi của tôi (lưu theo tài khoản, kéo
+    đổi thứ tự); tìm không dấu, lọc ngành; hộp chọn cột (lưu theo tài khoản, "Về mặc định").
+  - Bấm giá bán điền phiếu Mua, giá mua điền phiếu Bán; bấm đúp, B/S, Enter (Sổ lệnh 3 mức); mẫu Grid một điểm dừng
+    Tab; "Theo dõi mã này" đọc giá bằng aria-live có giới hạn.
+  - Panel "Bảng giá" trong Bàn làm việc (bố cục Chuyên nghiệp); màn Đặt lệnh dùng chế độ thu gọn của cùng component.
+  - Giá vào UI qua lớp gộp tick theo khung hình; benchmark 2.000 mã × 10 cập nhật/giây (`npm run perf:board`).
 - **Chế độ Demo**: app tự chạy 6 kịch bản E2E (Iceberg, Stop → Iceberg, POV, HUNT, Core mất ACK, OMS sập) và 3 kịch bản
   luật KRX (sửa lệnh mất/giữ ưu tiên, lô lẻ khớp trong ATC, mã HNX sang HOSE ngày 28/12/2026), 3 kịch bản phiên đặc
   biệt (mã hạn chế khớp định kỳ 15 phút, tạm ngừng và giao dịch lại, thỏa thuận sau giờ 14:45–15:00) và kịch bản 13
@@ -212,6 +225,10 @@ Cấu hình qua biến môi trường: xem `frontend/.env.example` (`VITE_API_BA
     - axe (`@axe-core/playwright`, luật color-contrast) = 0 vi phạm trên các màn chính ở 4 theme và mù màu;
     - đổi theme bằng nút và Ctrl+K, không nháy khung tối khi tải lại;
     - ảnh chuẩn `toHaveScreenshot` theo theme ở 1440 và 1366 (`e2e/visual.spec.ts-snapshots/`, chụp trên Windows).
+  - Bảng giá (Đợt 11A, `e2e/price-board.spec.ts`): bấm giá điền phiếu, bàn phím, ATO, tạm ngừng, tab qua 28/12/2026, danh
+    mục, chọn cột, panel Bàn làm việc, axe (wcag2a/aa) = 0 vi phạm ở 4 theme và mù màu; ảnh chuẩn `bang-gia-*`.
+  - Hiệu năng (không nằm trong `test:all`): `npm run perf:workspace`, `npm run perf:board` (bản build có chế độ tải,
+    2.000 mã × 10 cập nhật/giây, 60 giây, không cho long task > 50 ms).
   - Báo cáo HTML ở `frontend/playwright-report/`, ảnh và trace khi lỗi ở `frontend/test-results/` (đều không commit).
 - Số liệu lần chạy gần nhất: [docs/quality-report.md](docs/quality-report.md).
 
@@ -270,7 +287,8 @@ khi cần người duyệt thứ hai.
 | 8 | `/bao-cao/lich-su` | Lịch sử và đối soát | Lịch sử lệnh nhiều phiên, nhật ký kiểm toán, đối soát OMS với Core (`?tab=lich-su\|nhat-ky\|doi-soat`) |
 | 9 | `/cau-hinh/luat` | Luật giao dịch | Gói luật theo bảng × ngày hiệu lực, trạng thái kiểm chứng, cờ; nạp thử pack bỏ nghỉ trưa (chỉ vận hành) |
 | 10 | `/cai-dat` | Cài đặt giao diện | Theme, tương phản cao, bảng màu mù màu, mật độ, cỡ chữ, nhấp nháy giá, ẩn số khi trình chiếu; xem trước từng lựa chọn (mọi vai trò) |
-| 11 | `/ban-lam-viec` | Bàn làm việc | Panel dock được (Danh mục, Phiếu lệnh, Sổ lệnh 3 mức, Sổ lệnh, Chi tiết, Thuật toán đang chạy, Thông báo), nhóm liên kết màu, bố cục lưu theo tài khoản, phím tắt (mọi vai trò; khách hàng mặc định bố cục Cơ bản) |
+| 11 | `/ban-lam-viec` | Bàn làm việc | Panel dock được (Danh mục, Bảng giá, Phiếu lệnh, Sổ lệnh 3 mức, Sổ lệnh, Chi tiết, Thuật toán đang chạy, Thông báo), nhóm liên kết màu, bố cục lưu theo tài khoản, phím tắt (mọi vai trò; khách hàng mặc định bố cục Cơ bản) |
+| 12 | `/bang-gia` | Bảng giá | Bảng giá VN đầy đủ cột (3 mức mua/bán, khớp, NN, room), ATO/ATC dự kiến, tab sàn/VN30/ETF/CW/danh mục, chọn cột, bấm giá điền phiếu (vai trò đặt được lệnh) |
 
 ## Tài liệu
 

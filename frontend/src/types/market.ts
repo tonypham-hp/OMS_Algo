@@ -57,6 +57,13 @@ export interface SymbolQuote {
   phase?: SymbolPhase
   /** Mã đang tạm ngừng, hoặc đang trong phiên khớp định kỳ sau tạm ngừng (Đợt 8B). Không có: bình thường. */
   halt?: SymbolHalt
+  /** Đợt 11A (bảng giá): giá cao nhất, thấp nhất, bình quân gia quyền (VWAP) trong ngày. Không có: chưa khớp. */
+  high_price?: number
+  low_price?: number
+  avg_price?: number
+  /** Đợt 11A: KL nhà đầu tư nước ngoài mua, bán trong ngày (cổ phiếu). */
+  foreign_buy_qty?: number
+  foreign_sell_qty?: number
 }
 
 /** Tạm ngừng giao dịch một mã. `since`, `reopen_end`: giây trong ngày theo đồng hồ giả lập. */

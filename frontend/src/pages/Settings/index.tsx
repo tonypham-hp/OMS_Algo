@@ -295,6 +295,25 @@ export default function Settings() {
         </div>
       </Section>
 
+      <Section title="Bảng giá" description="Đơn vị hiển thị trên màn Bảng giá và panel Bảng giá. Phiếu lệnh luôn nhập và hiện giá bằng đồng.">
+        <div className="flex flex-col gap-3 sm:flex-row sm:gap-8">
+          <Toggle
+            id="board-thousand"
+            label="Giá theo nghìn đồng (25,15)"
+            hint="Tắt: hiện theo đồng (25.150)."
+            checked={settings.boardPriceUnit === 'thousand'}
+            onChange={(on) => update({ boardPriceUnit: on ? 'thousand' : 'dong' })}
+          />
+          <Toggle
+            id="board-volume-10"
+            label="Khối lượng theo đơn vị 10 cổ phiếu (×10)"
+            hint="Tắt: khối lượng theo cổ phiếu."
+            checked={settings.boardVolumeScale === 10}
+            onChange={(on) => update({ boardVolumeScale: on ? 10 : 1 })}
+          />
+        </div>
+      </Section>
+
       <Section title="Phím tắt" description="Phím tắt của Bàn làm việc (B, S, O, D, N, Alt+1…9) và bảng phím tắt (? hoặc /).">
         <div className="flex flex-col gap-3">
           <Toggle

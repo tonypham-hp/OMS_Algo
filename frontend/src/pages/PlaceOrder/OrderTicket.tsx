@@ -28,7 +28,8 @@ import { useOrderRules } from '@/hooks/useSystemConfig'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/auth.store'
-import { useMarketStore } from '@/store/market.store'
+import { selectQuote, useMarketStore } from '@/store/market.store'
+import { useUiStore } from '@/store/ui.store'
 import { useSymbolScope } from '@/workspace/symbolScope'
 import type { OrderRules, PersistenceMode, Side, StrategyType } from '@/types'
 import { getDisplayPrice, getTickSize, isAuctionSession, isMtlAllowed, rulesForQuote } from '@/utils/hose'
@@ -52,7 +53,7 @@ const orderResolver: Resolver<OrderFormValues, OrderResolverContext> = (values, 
   zodResolver(
     createOrderSchema(() => {
       const market = useMarketStore.getState()
-      const findQuote = (symbol: string) => market.quotes.find((quote) => quote.symbol === symbol)
+      const findQuote = (symbol: string) => selectQuote(market, symbol)
       const foreign = useAuthStore.getState().user?.foreign_accounts ?? []
       return {
         getQuote: findQuote,
@@ -98,7 +99,7 @@ export function OrderTicket({ embedded = false, onDraftChange, sideRequest = nul
   const selectedSymbol = scope.symbol
   const setSelectedSymbol = scope.setSymbol
   // Selector hẹp: chỉ vẽ lại khi giá của mã đang chọn đổi (không vẽ lại cả form mỗi tick của mọi mã).
-  const quote = useMarketStore((state) => state.quotes.find((item) => item.symbol === selectedSymbol))
+  const quote = useMarketStore((state) => selectQuote(state, selectedSymbol))
   const symbols = useMarketStore(useShallow((state) => state.quotes.map((item) => item.symbol)))
   const createOrder = useCreateOrder()
   const [pendingValues, setPendingValues] = useState<OrderFormValues | null>(null)
@@ -147,7 +148,7 @@ export function OrderTicket({ embedded = false, onDraftChange, sideRequest = nul
     (template: StrategyTemplate) => {
       const current = getValues()
       const market = useMarketStore.getState()
-      const templateQuote = market.quotes.find((item) => item.symbol === current.symbol)
+      const templateQuote = selectQuote(market, current.symbol)
       if (!templateQuote) return
       const applied = applyTemplate(template, templateQuote, market.sim_seconds)
       reset({
@@ -192,8 +193,13 @@ export function OrderTicket({ embedded = false, onDraftChange, sideRequest = nul
   }, [orderRules, defaultStrategy, getValues, setValue])
 
   // Phím B/S trên Bàn làm việc: đổi chiều (không tính là bản nháp, không gửi gì).
-  const sideNonce = sideRequest?.nonce
-  const requestedSide = sideRequest?.side
+  // Ngoài Bàn làm việc: yêu cầu đổi chiều đến từ bảng giá (ui.store); bỏ qua yêu cầu có từ trước khi phiếu mở.
+  const globalSideRequest = useUiStore((state) => state.sideRequest)
+  const [initialSideNonce] = useState(() => useUiStore.getState().sideRequest?.nonce ?? 0)
+  const effectiveSideRequest =
+    sideRequest ?? (!embedded && globalSideRequest && globalSideRequest.nonce > initialSideNonce ? globalSideRequest : null)
+  const sideNonce = effectiveSideRequest?.nonce
+  const requestedSide = effectiveSideRequest?.side
   useEffect(() => {
     if (sideNonce !== undefined && requestedSide) setValue('side', requestedSide, { shouldValidate: true })
   }, [sideNonce, requestedSide, setValue])

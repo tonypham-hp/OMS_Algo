@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { formatClock } from '@/lib/format'
-import { useMarketStore } from '@/store/market.store'
+import { selectQuote, useMarketStore } from '@/store/market.store'
 import type { SymbolQuote } from '@/types'
 import { haltStatusOf } from '@/utils/symbolStatus'
 
@@ -39,8 +39,8 @@ export function SymbolStatusBadge({ quote }: { quote: Pick<SymbolQuote, 'symbol'
 
 /** "Khớp kế tiếp 09:45 · còn 07:12" cho mã đang trong phiên định kỳ riêng (mã hạn chế). */
 export function CallCountdown({ symbol, className }: { symbol: string; className?: string }) {
-  const callEnd = useMarketStore((state) => state.quotes.find((quote) => quote.symbol === symbol)?.phase?.call_end ?? null)
-  const locked = useMarketStore((state) => state.quotes.find((quote) => quote.symbol === symbol)?.phase?.session === 'PERIODIC_LOCK')
+  const callEnd = useMarketStore((state) => selectQuote(state, symbol)?.phase?.call_end ?? null)
+  const locked = useMarketStore((state) => selectQuote(state, symbol)?.phase?.session === 'PERIODIC_LOCK')
   const now = useMarketStore((state) => state.sim_seconds)
   if (callEnd === null || callEnd <= now) return null
   const left = Math.max(0, Math.floor(callEnd - now))
