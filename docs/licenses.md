@@ -4,6 +4,46 @@ Ghi giấy phép của các gói được thêm vào frontend từ Đợt 9. Gó
 React Query, Zustand, Recharts, zod, MSW, Playwright, Vitest…) đều là MIT hoặc Apache-2.0, xem `frontend/package.json`.
 Mỗi gói mới đều được kiểm giấy phép từ tarball trên npm **trước khi cài**, và cài đúng phiên bản đã kiểm (không dùng `^`).
 
+## Đợt 11A – Bảng giá (v0.5.0)
+
+| Gói | Phiên bản | Giấy phép | Loại | Ghi chú |
+|---|---|---|---|---|
+| `ag-grid-community` | 36.3.0 | MIT | dependency | Lưới Bảng giá: ảo hóa dòng/cột, nhóm cột, ghim, kéo/đổi rộng cột, giao dịch theo dòng, mẫu Grid ARIA |
+| `ag-grid-react` | 36.3.0 | MIT | dependency | Component React của AG Grid |
+| `ag-stack` | 36.3.0 | MIT | kéo theo | Phụ thuộc của `ag-grid-community` |
+| `ag-charts-types` | 14.3.0 | MIT | kéo theo | Chỉ là kiểu TypeScript, phụ thuộc của `ag-grid-community`; app không dùng biểu đồ của AG |
+| `prop-types` | 15.8.1 | MIT | kéo theo | Phụ thuộc của `ag-grid-react` |
+
+Đã đọc `LICENSE.txt` trong tarball npm của `ag-grid-community`, `ag-grid-react`, `ag-stack`: "The MIT License,
+Copyright (c) 2015-2026 AG GRID LTD".
+
+**AG Grid có bản trả phí riêng** (`ag-grid-enterprise`, giấy phép thương mại). App **không cài, không import** gói đó
+(test `src/board/agGrid.test.ts` quét mã nguồn và `package.json`). Không có watermark, không cần key.
+
+Module đăng ký (`src/board/agGrid.ts`, chỉ module Community, không dùng `AllCommunityModule`):
+- `ClientSideRowModelModule`, `ClientSideRowModelApiModule`, `RowApiModule`, `ColumnApiModule`, `ScrollApiModule`,
+  `RenderApiModule`, `EventApiModule`;
+- `CellStyleModule`, `RowStyleModule`, `TooltipModule`, `RowDragModule` (kéo dòng đổi thứ tự danh mục);
+- bản dev thêm `ValidationModule` (báo cấu hình sai).
+
+Nhóm cột, ghim cột, kéo/đổi rộng cột, `getColumnState`/`applyColumnState`, điều hướng bàn phím và thuộc tính ARIA là
+phần lõi của bản Community.
+
+Tính năng thuộc Enterprise **không dùng**, phần thay thế tự làm:
+
+| Tính năng Enterprise | Thay bằng |
+|---|---|
+| Row grouping, pivot | Tab sàn / VN30 / ETF / Chứng quyền và lọc ngành (`src/board/boardFilter.ts`) |
+| Side bar / tool panel cột | Hộp "Cột" (`src/board/ColumnSettingsDialog.tsx`) |
+| Context menu | Thao tác trực tiếp: bấm giá, bấm đúp, phím B/S/Enter/W |
+| Master/detail | Hộp Sổ lệnh 3 mức (Enter) |
+| Xuất Excel | Không làm |
+
+So với TanStack Table 9.3.1 + TanStack Virtual 3.14.29 (đều MIT, nhẹ hơn nhiều): chọn AG Grid vì cần sẵn ảo hóa cả dòng
+và cột có cột ghim, nhóm cột, kéo/đổi rộng cột, cập nhật theo giao dịch và mẫu Grid ARIA cho 2.000 mã × 10 cập
+nhật/giây; với TanStack phải tự viết các phần đó. Gói AG Grid lớn (~22 MB khi giải nén), nhưng chỉ đăng ký module cần
+dùng và nằm trong chunk tải lười.
+
 ## Đợt 10A – Bàn làm việc (v0.4.0)
 
 | Gói | Phiên bản | Giấy phép | Loại | Ghi chú |

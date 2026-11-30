@@ -939,3 +939,89 @@ cùng. Không thêm gói; không viết lại engine; vẫn chỉ một engine m
 Ghi chú: khi đóng cửa sổ tách, Chrome có thể phát thông báo "ResizeObserver loop completed with undelivered
 notifications" lúc dockview dựng lại nhóm vừa trả về. Đây là thông báo vô hại của trình duyệt, không phải lỗi console;
 Vite dev có in ra log của server.
+
+## 25. Bảng giá (Đợt 11A)
+
+Màn `/bang-gia` kiểu bảng giá chứng khoán Việt Nam, panel "Bảng giá" trong Bàn làm việc, và chế độ thu gọn thay bảng
+VN30 cũ ở màn Đặt lệnh và panel Danh mục theo dõi. Dựng trên **AG Grid Community** (MIT); không dùng bản Enterprise
+(row grouping, master/detail, context menu, side bar cột, xuất Excel không dùng; phần thay thế tự làm).
+
+### Cột
+| Nhóm | Cột |
+|---|---|
+| Mã | Mã (ghim trái; kèm nhãn trạng thái) |
+| Giá tham chiếu | TC, Trần, Sàn |
+| Bên mua | Giá 3, KL 3, Giá 2, KL 2, Giá 1, KL 1 |
+| Khớp lệnh | Giá, KL, +/−, % |
+| Bên bán | Giá 1, KL 1, Giá 2, KL 2, Giá 3, KL 3 |
+| Khác | Tổng KL, Cao, Thấp, TB (bình quân gia quyền), NN mua, NN bán, Room NN còn lại |
+
+- **Đơn vị:** giá mặc định **nghìn đồng, 2 số lẻ** (25.150 đ → "25,15"), đổi được sang đồng; KL theo cổ phiếu hoặc
+  ×10. Cài đặt nằm ở Cài đặt giao diện (lưu theo tài khoản) và menu "Đơn vị" của bảng. Phiếu lệnh luôn dùng đồng.
+- Giá khớp trống khi mã chưa khớp lần nào trong ngày. Sổ lệnh không có mức 2, 3 thì ô trống.
+- Thu gọn: Mã, TC, Trần, Sàn, Mua 1, Giá, +/−, %, Bán 1, Tổng KL; không nhóm cột.
+- Id cột ổn định (`src/board/columns.ts`) để lưu cài đặt cột.
+
+### Màu, ký hiệu, nhấp nháy
+- Màu theo **vị trí của giá so với tham chiếu / trần / sàn**, không theo chiều tick: trần tím, tăng xanh lá, tham chiếu
+  vàng, giảm đỏ, sàn xanh lam (token `--price-*`; bảng màu mù màu xanh–cam và tương phản cao dùng chung).
+  - Giá 3 mức và KL cùng mức: theo giá của mức đó. Giá khớp, KL khớp, +/−, %, ô Mã: theo giá khớp (hoặc giá dự kiến).
+  - Cao / Thấp / TB: theo chính giá đó. Tổng KL, NN, room: trung tính.
+- **Luôn kèm ký hiệu** như Đợt 9: "T"/"S" (đọc "Giá trần"/"Giá sàn"), ▲/▼ (đọc "tăng"/"giảm").
+- **Nhấp nháy** ô đổi giá trị: bật nền nhạt `--price-flash-up-bg` / `--price-flash-down-bg` rồi tắt sau 600 ms bằng một bộ
+  hẹn giờ chung (không dùng CSS animation: animation trên hàng trăm ô làm trình duyệt vẽ lại mọi khung hình). Tắt khi hệ thống
+  giảm chuyển động hoặc Cài đặt tắt nhấp nháy. Không nháy lần đầu hiện ô, ô vừa cuộn vào khung, hay khi chỉ đổi đơn vị.
+
+### Phiên khớp định kỳ (ATO/ATC), mã hạn chế, tạm ngừng
+- Trong ATO/ATC (và lượt khớp của mã hạn chế, phiên mở lại sau tạm ngừng) nguồn giá gửi `indicative_price`:
+  - cột Khớp hiện **giá dự kiến** kèm nhãn **"Dự kiến"**, chữ nghiêng; +/− và % so với giá dự kiến;
+  - KL khớp là **KL khớp dự kiến**; KL 1 mua/bán là **dư mua / dư bán sau khớp dự kiến** (chữ đọc "dư mua sau khớp dự kiến").
+  - Cách tính (`src/rules/auction.ts`): tại giá p, bên mua gồm giá ≥ p, bên bán gồm giá ≤ p; khớp phía nhỏ hơn, phần
+    chênh là dư. Giá dự kiến lấy nguyên từ nguồn giá, frontend không tự dò giá.
+- **Mã hạn chế (8B):** nhãn "Hạn chế mm:ss" đếm ngược tới lượt khớp kế tiếp; chú thích ghi khi đang khóa sửa/hủy.
+- **Tạm ngừng / ngừng do chuyển sàn:** nhãn "Tạm ngừng" / "Ngừng GD", giá 3 mức và khớp để trống, dòng mờ; bấm giá
+  không điền phiếu. "Mở lại mm:ss" khi đang khớp định kỳ sau tạm ngừng.
+
+### Danh mục và bộ lọc
+- Tab: HOSE, HNX, UPCoM (sàn **theo ngày mô phỏng**: mã HNX ngừng 24–25/12/2026, sang HOSE từ 28/12/2026), VN30, ETF,
+  Chứng quyền, Danh mục của tôi. Tab sàn gồm cổ phiếu và ETF; chứng quyền ở tab riêng.
+- VN30 và ngành là **danh sách mô phỏng** (`src/rules/indexes.ts`, `src/rules/sectors.ts`), không phải dữ liệu Sở.
+- Tìm theo mã hoặc tên, không dấu. Lọc nhiều ngành (tự làm, không dùng row grouping).
+- **Danh mục của tôi:** tạo / đổi tên / xóa, thêm / bớt mã, đổi thứ tự bằng kéo dòng (khi không lọc) hoặc nút Lên/Xuống;
+  lưu theo tài khoản (`oms-watchlists:<user>`).
+- **Chọn cột:** hộp "Cột" (thay side bar Enterprise): ẩn/hiện, đổi thứ tự (nút, hoặc kéo tiêu đề), ghim cột Mã, độ rộng
+  (kéo viền tiêu đề), "Về mặc định"; lưu theo tài khoản (`oms-board-columns:<user>`).
+
+### Thao tác
+- **Bấm giá 3 mức:** giá **bên bán → phiếu Mua**, giá **bên mua → phiếu Bán**, điền mã và giá. Chỉ điền phiếu: vẫn phải
+  bấm Đặt lệnh rồi Xác nhận.
+  - `/bang-gia`: cột Phiếu lệnh bên phải (gập/mở); bấm giá thì mở cột.
+  - Bàn làm việc: mã đổi cho cả nhóm liên kết; Phiếu lệnh cùng nhóm (chưa có thì mở thêm) nhận chiều và giá.
+  - Đặt lệnh: phiếu trên cùng màn.
+- **Bấm đúp dòng:** mở phiếu với mã đó. **B / S** trên dòng đang chọn: phiếu Mua / Bán (trong Bàn làm việc do phím tắt
+  của bàn làm việc xử lý theo nhóm). **Enter:** Sổ lệnh 3 mức (hộp ở `/bang-gia`; panel cùng nhóm trong Bàn làm việc);
+  Esc đóng hộp, focus về đúng ô.
+
+### Bàn phím, trình đọc màn hình
+- Mẫu Grid WAI-ARIA của AG Grid: `role="treegrid"`, `aria-rowcount`, `aria-rowindex`, `aria-colindex`.
+  **Một điểm dừng Tab** (Tab / Shift+Tab rời bảng); đi trong bảng bằng mũi tên, Home/End, PageUp/PageDown,
+  Ctrl+Home/End. Ô Mã là nút nhưng không nhận Tab.
+- Bảng **không** gắn aria-live cho dữ liệu. **"Theo dõi mã này"** (nút hoặc phím W): một vùng `aria-live="polite"`
+  riêng cho đúng một mã, tối đa một câu mỗi 5 giây ("FPT 118,50 nghìn đồng, tăng 0,42 phần trăm").
+
+### Dữ liệu và hiệu năng
+- **Lớp gộp tick** (`src/market/tickBuffer.ts`): dữ liệu giá vào bộ đệm ngoài React, xả vào store tối đa **một lần
+  mỗi khung hình** (rAF; dự phòng 250 ms khi tab ẩn).
+  - Ảnh chụp và cập nhật từng phần giữ giá **mới nhất** mỗi mã.
+  - Sự kiện khớp / lệnh xếp hàng đủ, **không gộp**.
+  - Engine không đi qua bộ đệm: vẫn nhận nhịp đồng bộ.
+  - Ảnh chụp đầu tiên vào store ngay.
+- **Không chạy engine trong Web Worker:** REST giả (MSW) và Chế độ Demo gọi engine đồng bộ, chuyển sang Worker là viết lại
+  runtime. Nguồn tải giả của benchmark chạy trong Web Worker (giống backend đẩy qua WebSocket).
+- Bảng đăng ký store ngoài React, chỉ gửi dòng có quote đổi (`applyTransactionAsync`, `getRowId`); ô là renderer thuần
+  DOM; AG Grid ảo hóa dòng và cột.
+- Store có chỉ mục theo mã (`selectQuote` / `useQuote`, O(1)) thay cho `quotes.find` ở các selector nóng.
+- Cao/thấp/TB và NN mua/bán là phần mô phỏng thêm của simulator (dãy random riêng, giá các mã không đổi so với trước);
+  NN mua/bán chỉ để hiển thị, không đổi room.
+- Benchmark: `npm run perf:board` (2.000 mã giả × 10 cập nhật/giây, 60 giây, `PerformanceObserver('longtask')`);
+  số đo ở `docs/quality-report.md` mục 6.

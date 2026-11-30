@@ -126,3 +126,53 @@ Ngày đo: 26/11/2026 · nhánh `feat/fe-workspace` · Windows 10, Chrome bản 
   - phiếu lệnh chỉ đọc quote của mã đang chọn;
   - nhóm liên kết đọc store theo khóa nhóm, nên đổi mã ở Nhóm 1 không vẽ lại Nhóm 2.
 - Panel ẩn sau tab khác không được vẽ, trừ Phiếu lệnh: Phiếu lệnh giữ nội dung để không mất bản nháp.
+
+## 6. Hiệu năng Bảng giá (Đợt 11A, v0.5.0)
+
+**`npm run test:all` (30/11/2026, nhánh `feat/fe-price-board`):** lint đạt · Vitest 3.594 đạt, 6 bỏ qua, 10 todo (75 file) ·
+build đạt · Playwright **270 đạt, 0 trượt**, 16 bỏ qua (axe và test chỉ chạy ở khung 1440), 13,3 phút.
+Trước lần này, một lần chạy đầy đủ có 3 test trượt (so-lenh, price-board và workspace ở 1366); đã sửa nguyên nhân,
+xem commit `fix(board): keep focus on Enter…`.
+
+Kích thước bundle: chunk dùng chung có AG Grid 840 kB (240 kB gzip), chỉ tải ở Bảng giá, Đặt lệnh, Bàn làm việc (route
+lười). Bản build thường không có mã chế độ tải (đã tìm chuỗi `oms-stress` trong `dist/`).
+
+Ngày đo: 30/11/2026 · nhánh `feat/fe-price-board` · Windows 10, Chrome bản cài sẵn, khung 1440×900.
+
+**Cách đo** (`e2e/perf-board.spec.ts`, `npm run perf:board`):
+- Bản build production có bật chế độ tải (`VITE_ENABLE_STRESS=1`), chạy trên `vite preview`.
+- **2.000 mã giả × 10 cập nhật/giây**, sinh trong Web Worker, đi qua lớp gộp tick vào cùng store và bảng AG Grid.
+  Tab HOSE hiện 2.012 mã.
+- Đo **60 giây** thật sau khi bảng đã dựng: `PerformanceObserver('longtask')` và khoảng cách khung hình (rAF).
+  Ở giây thứ 30 cuộn bảng xa 20.000 px bằng con lăn.
+- Ngưỡng: **0 long task > 50 ms**. Ngưỡng giữ nguyên, không hạ.
+- Số đo lần chạy cuối ghi ở `docs/perf/perf-board.json`.
+
+**Kết quả qua các bước tối ưu** (mỗi dòng một lần chạy):
+
+| Bản | Long task > 50 ms | Dài nhất | Khung hình trung vị / p95 / lớn nhất |
+|---|---|---|---|
+| Ban đầu: nhấp nháy bằng CSS animation, gửi mọi dòng cho AG Grid | 107 | 285 ms | 88 / 374 / 615 ms |
+| Chỉ gửi dòng trong khung nhìn | 108 | 294 ms | 61 / 330 / 608 ms |
+| Nhấp nháy bằng bộ hẹn giờ (bỏ animation) | 2 | 62 ms | 17 / 41 / 148 ms |
+| Cuộn: bù giá cho dòng mới ở tác vụ riêng | 1 (lúc cuộn) | 56 ms | 17 / 40 / 121 ms |
+| `rowBuffer` 4 | 1 (lúc cuộn) | 54 ms | 16 / 33 / 98 ms |
+| **Bản cuối (`rowBuffer` 2), lần 1** | **0** | — | 16 / 32 / 75 ms |
+| **Bản cuối, lần 2** | **0** | — | 16 / 32 / 91 ms |
+| **Bản cuối, lần 3** | **1** | **53 ms** | 16 / 31 / 82 ms |
+
+**Kết luận: CHƯA ĐẠT ổn định** (2/3 lần đạt).
+- Khi giá chạy đều (2.000 mã × 10 lần/giây), cả 3 lần đo bản cuối **không có long task nào**.
+- Long task duy nhất còn lại (53–56 ms) luôn rơi vào ~50–110 ms **sau cú cuộn 20.000 px**. Lúc đó AG Grid dựng một
+  khung dòng mới; mỗi ô là một component React của `ag-grid-react` (`CellComp`, xem CPU profile).
+- Tác vụ lúc dựng trang (trước cửa sổ đo): 2–4 long task, dài nhất 63–68 ms.
+- Mỗi lần chạy nhận đủ ~1,2 triệu cập nhật trong 60 giây (≈ 2.000 × 10/giây), store xả ~11 lần/giây.
+
+**Nguyên nhân đã xác định (CPU profile, so sánh có/không nhấp nháy):**
+- Phần lớn thời gian là việc vẽ của trình duyệt cho CSS animation `background-color` trên hàng trăm ô đổi mỗi 100 ms.
+- Tắt nhấp nháy (giảm chuyển động) hoặc rời màn bảng giá (giá vẫn chạy): 0 long task. Lớp gộp tick, store và Worker
+  không gây long task.
+
+**Hướng xử lý tiếp, cần quyết định:**
+- Chấp nhận ngoại lệ cho thao tác cuộn xa; hoặc
+- giảm chi phí dựng ô khi cuộn: renderer ô không qua React của `ag-grid-react`, hoặc chia việc dựng dòng qua nhiều khung hình.

@@ -354,3 +354,26 @@ Bản giả lập tự giữ các phần dưới đây trong bộ giả lập v�
 
 Chưa làm, để đợt sau: trừ room ngoại cho lệnh thỏa thuận mua của nhà đầu tư nước ngoài; quảng cáo thỏa thuận; thỏa thuận
 nhiều bên, lô lớn; ghi nhận tiền và chứng khoán của tài khoản đối ứng; sửa lệnh thỏa thuận chưa khớp.
+
+## 16. Bảng giá: dữ liệu thị trường đẩy realtime (Đợt 11A)
+
+Bản giả lập tự sinh các dữ liệu dưới đây trong trình duyệt. Backend thật phải đẩy qua **SSE hoặc WebSocket** (không
+polling); frontend đã có lớp gộp tick theo khung hình (`src/market/tickBuffer.ts`) nhận cả ảnh chụp lẫn delta.
+
+| Cần có | Vì sao | Gợi ý |
+|---|---|---|
+| **Giá 3 mức mua/bán** realtime | Cột Bên mua / Bên bán, bấm giá điền phiếu | `depth { bids[3], asks[3] }`, mỗi mức `{ price, qty }` |
+| Giá khớp, KL khớp, tổng KL | Cột Khớp lệnh, Tổng KL | `last_price`, `last_qty`, `total_volume` |
+| **Cao, thấp, bình quân** trong ngày | Cột Cao / Thấp / TB | `high_price`, `low_price`, `avg_price` (VWAP). Bản giả lập tự tính từ khớp mô phỏng |
+| **NN mua / NN bán** trong ngày | Cột NN mua, NN bán | `foreign_buy_qty`, `foreign_sell_qty` từ dữ liệu Sở. Bản giả lập sinh ngẫu nhiên, chỉ để hiển thị |
+| **Room NN còn lại** realtime | Cột Room NN, kiểm tra lệnh mua của NĐT nước ngoài | `foreign_room` cập nhật theo giao dịch của NĐT nước ngoài toàn thị trường (bản giả lập chỉ trừ theo lệnh của OMS) |
+| **Giá khớp dự kiến** ATO/ATC | Nhãn "Dự kiến" ở cột Khớp | `indicative_price` (null ngoài phiên định kỳ) |
+| **KL khớp dự kiến, dư mua/bán** sau khớp dự kiến | Cột KL khớp, KL 1 mua/bán trong phiên định kỳ | `indicative_qty`, `surplus_bid`, `surplus_ask` do Sở/backend tính trên sổ lệnh đầy đủ. Bản giả lập tính trên 3 mức hiển thị (`src/rules/auction.ts`), chỉ đúng khi sổ lệnh không sâu hơn 3 mức |
+| Trạng thái phiên, tạm ngừng, hạn chế | Nhãn trên dòng, đếm ngược lượt khớp | Như mục 15 (`trading_status`, `phase`, `halt`) |
+| Rổ chỉ số, ngành | Tab VN30, lọc ngành | API danh sách rổ theo ngày (VN30 xét lại định kỳ), phân ngành (ICB). Bản giả lập: danh sách tĩnh mô phỏng |
+
+**Định dạng luồng đề xuất:**
+- Lần đầu: ảnh chụp đầy đủ theo danh sách mã đăng ký.
+- Sau đó: **delta theo mã**, chỉ trường đổi, kèm `seq` tăng dần theo mã để phát hiện mất gói; mất gói thì xin lại ảnh chụp.
+- Sự kiện khớp gửi riêng, **không gộp** (frontend xếp hàng đủ).
+- Đăng ký theo trang/tab đang xem để giảm tải. Frontend chịu được 2.000 mã × 10 cập nhật/giây (benchmark, quality-report mục 6).

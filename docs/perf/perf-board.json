@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-30",
+  "project": "desktop-1440",
+  "load": "2000 mã × 10 cập nhật/giây (Web Worker)",
+  "measuredSeconds": 60,
+  "workerUpdatesReceived": 1206000,
+  "storeBatches": 663,
+  "longTasksMeasured": 1,
+  "longTasksOver50ms": 1,
+  "longestTaskMs": 53,
+  "longTasksOver50msAt": [
+    {
+      "atMs": 30218,
+      "ms": 53
+    }
+  ],
+  "scrollAtMs": 30163,
+  "setupLongTasks": 2,
+  "setupLongestTaskMs": 66,
+  "frames": 3543,
+  "frameMedianMs": 16,
+  "frameP95Ms": 31,
+  "frameMaxMs": 82
+}

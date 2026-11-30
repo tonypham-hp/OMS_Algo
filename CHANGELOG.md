@@ -4,6 +4,49 @@ Ghi các thay đổi đáng chú ý của frontend OMS Algo theo từng đợt p
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
 Bản 0.x là bản demo chạy với dữ liệu giả lập, chưa có backend.
 
+## [0.5.0] – 2026-11-30 · Đợt 11A: Bảng giá
+
+Thêm `ag-grid-community` + `ag-grid-react` 36.3.0 (MIT, chỉ module Community; không dùng bản Enterprise). Không viết lại
+engine. Chi tiết: frontend-spec mục 25, licenses.md, backend-gaps mục 16.
+
+### Thêm
+- **Màn Bảng giá** (`/bang-gia`) kiểu bảng giá chứng khoán VN:
+  - nhóm cột Mã | Giá tham chiếu | Bên mua 3 mức | Khớp lệnh | Bên bán 3 mức | Khác (Tổng KL, Cao, Thấp, TB, NN mua,
+    NN bán, Room NN);
+  - giá mặc định nghìn đồng, 2 số lẻ (đổi được sang đồng), KL theo cổ phiếu hoặc ×10. Phiếu lệnh vẫn dùng đồng.
+- **Màu theo tham chiếu/trần/sàn** (không theo chiều tick), luôn kèm ▲ ▼ T S; nhấp nháy ô bằng nền nhạt, tôn trọng giảm
+  chuyển động và Cài đặt.
+- **ATO/ATC:** giá dự kiến có nhãn "Dự kiến", KL khớp dự kiến, dư mua/bán sau khớp dự kiến. Mã hạn chế: nhãn và đếm
+  ngược lượt khớp. Mã tạm ngừng / ngừng do chuyển sàn: hiện trạng thái, ô giá trống.
+- **Danh mục và bộ lọc:**
+  - tab HOSE/HNX/UPCoM theo ngày mô phỏng (mã HNX sang HOSE từ 28/12/2026), VN30, ETF, Chứng quyền;
+  - danh mục theo dõi của tôi: tạo/sửa/xóa, kéo đổi thứ tự, lưu theo tài khoản;
+  - tìm mã/tên không dấu; lọc theo ngành (VN30, ngành là danh sách mô phỏng).
+- **Tùy biến cột:** ẩn/hiện, ghim cột Mã, đổi thứ tự, độ rộng, "Về mặc định"; lưu theo tài khoản.
+- **Thao tác:** bấm giá bên bán → phiếu Mua, giá bên mua → phiếu Bán (qua nhóm liên kết trong Bàn làm việc); bấm đúp
+  mở phiếu; B/S mở phiếu Mua/Bán (vẫn phải Xác nhận); Enter mở Sổ lệnh 3 mức.
+- **Bàn phím, trình đọc màn hình:** mẫu Grid WAI-ARIA, một điểm dừng Tab, mũi tên/Home/End/PageUp/PageDown,
+  `aria-rowcount`/`aria-rowindex`; không aria-live cho bảng; "Theo dõi mã này" (phím W) đọc một mã, tối đa 1 câu/5 giây.
+- **Panel "Bảng giá"** trong Bàn làm việc (tab cạnh Danh mục ở bố cục Chuyên nghiệp).
+- **Lớp gộp tick:** giá vào UI tối đa một lần mỗi khung hình (giữ giá mới nhất mỗi mã, không gộp mất sự kiện khớp);
+  store có chỉ mục theo mã (`useQuote`/`selectQuote`).
+- **Simulator:** cao/thấp/TB, NN mua/bán trong ngày (dãy random riêng, giá các mã không đổi).
+- **Benchmark** `npm run perf:board`: 2.000 mã giả × 10 cập nhật/giây (Web Worker), 60 giây, long task > 50 ms.
+- Ảnh nghiệm thu `docs/screenshots/dot11a/` (`npm run screenshots:dot11a`).
+
+### Đổi
+- Bảng VN30 thu gọn ở Đặt lệnh và panel Danh mục theo dõi: thay bằng chế độ thu gọn của cùng component (thêm Mua 1,
+  Bán 1; bấm giá điền phiếu).
+- Bố cục Chuyên nghiệp có thêm panel Bảng giá (8 tab).
+- Cài đặt giao diện thêm mục Bảng giá (đơn vị giá, KL ×10).
+
+### Sửa
+- Nút tài khoản trên thanh trên: tên đọc chứa đúng chữ đang hiện (axe `label-content-name-mismatch`).
+
+### Còn tồn
+- **Benchmark chưa đạt ổn định:** 2/3 lần 0 long task; 1/3 lần có 1 long task 53 ms ngay sau cú cuộn xa 20.000 px.
+  Khi giá chạy đều thì không có long task. Số đo: quality-report mục 6.
+
 ## [0.4.1] – 2026-11-27 · Đợt 10B: Đa cửa sổ, màn hình thứ hai, phiếu lệnh mini nổi
 
 Không thêm gói, không đổi engine: vẫn một engine mô phỏng ở cửa sổ chính. Chi tiết: frontend-spec mục 24.
