@@ -19,6 +19,9 @@ registerBoardModules()
  * gọi sau __omsFlushMarket.
  */
 const liveGrids = new Set<GridApi<SymbolQuote>>()
+
+/** Số dòng đệm trên/dưới khung nhìn vẫn được cập nhật liên tục (cuộn ngắn không thấy giá cũ). */
+const VIEW_MARGIN = 10
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   ;(window as unknown as { __omsFlushBoards?: () => void }).__omsFlushBoards = () => liveGrids.forEach((api) => api.flushAsyncTransactions())
 }
@@ -84,6 +87,9 @@ export function PriceBoardGrid({
 }: PriceBoardGridProps) {
   const apiRef = useRef<GridApi<SymbolQuote> | null>(null)
   const sentRef = useRef(new Map<string, SymbolQuote>())
+  /** Vị trí dòng của từng mã (theo thứ tự hiển thị) và các mã có giá mới nhưng đang ngoài khung nhìn. */
+  const rowIndexRef = useRef(new Map<string, number>())
+  const staleRef = useRef(new Set<string>())
   const symbolsRef = useRef(symbols)
   const density = useAppearanceStore((state) => state.resolved.density)
   const unit = useAppearanceStore((state) => state.settings.boardPriceUnit)
@@ -97,14 +103,18 @@ export function PriceBoardGrid({
   const collectRows = useCallback(() => {
     const state = useMarketStore.getState()
     const sent = new Map<string, SymbolQuote>()
+    const index = new Map<string, number>()
     const rows: SymbolQuote[] = []
     for (const symbol of symbolsRef.current) {
       const quote = selectQuote(state, symbol)
       if (!quote) continue
+      index.set(symbol, rows.length)
       rows.push(quote)
       sent.set(symbol, quote)
     }
     sentRef.current = sent
+    rowIndexRef.current = index
+    staleRef.current = new Set()
     return rows
   }, [])
 
@@ -129,18 +139,41 @@ export function PriceBoardGrid({
           api.setGridOption('rowData', collectRows())
           return
         }
+        // Chỉ gửi dòng đang trong khung nhìn (± đệm); dòng ngoài khung ghi "cũ" và bù khi cuộn tới (catchUp).
+        // 2.000 mã × 10 lần/giây mà chỉ ~30 dòng hiện: tránh bắt AG Grid xử lý 2.000 dòng mỗi khung hình.
+        const first = api.getFirstDisplayedRowIndex() - VIEW_MARGIN
+        const last = api.getLastDisplayedRowIndex() + VIEW_MARGIN
         const update: SymbolQuote[] = []
         for (const [symbol, sentQuote] of sentRef.current) {
           const quote = selectQuote(state, symbol)
-          if (quote && quote !== sentQuote) {
-            update.push(quote)
-            sentRef.current.set(symbol, quote)
-          }
+          if (!quote || quote === sentQuote) continue
+          sentRef.current.set(symbol, quote)
+          const index = rowIndexRef.current.get(symbol) ?? -1
+          if (index >= first && index <= last) update.push(quote)
+          else staleRef.current.add(symbol)
         }
         if (update.length > 0) api.applyTransactionAsync({ update })
       }),
     [collectRows, context],
   )
+
+  /** Cuộn / đổi kích thước: áp giá mới nhất cho dòng vừa vào khung (ô mới dựng không nhấp nháy, xem cells.ts). */
+  const catchUp = useCallback(() => {
+    const api = apiRef.current
+    if (!api || staleRef.current.size === 0) return
+    const first = api.getFirstDisplayedRowIndex() - VIEW_MARGIN
+    const last = api.getLastDisplayedRowIndex() + VIEW_MARGIN
+    const update: SymbolQuote[] = []
+    for (const symbol of staleRef.current) {
+      const index = rowIndexRef.current.get(symbol) ?? -1
+      const quote = sentRef.current.get(symbol)
+      if (index < first || index > last || !quote) continue
+      update.push(quote)
+      staleRef.current.delete(symbol)
+    }
+    // Áp ở tác vụ riêng (không cộng vào tác vụ dựng dòng mới khi cuộn).
+    if (update.length > 0) api.applyTransactionAsync({ update })
+  }, [])
 
   // Đơn vị giá / KL (Cài đặt): vẽ lại mọi ô đang hiện.
   useEffect(() => {
@@ -287,6 +320,8 @@ export function PriceBoardGrid({
         domLayout={compact ? 'autoHeight' : 'normal'}
         suppressDragLeaveHidesColumns
         animateRows={false}
+        // Ít dòng dựng sẵn ngoài khung (mặc định 10): cuộn xa chỉ dựng ~khung nhìn + 2 dòng mỗi phía (benchmark 2.000 mã).
+        rowBuffer={2}
         asyncTransactionWaitMillis={16}
         rowDragManaged={reorderable}
         rowClassRules={ROW_CLASS_RULES}
@@ -303,6 +338,8 @@ export function PriceBoardGrid({
         tabToNextHeader={() => false}
         onGridReady={onGridReady}
         onFirstDataRendered={() => setRendered(true)}
+        onViewportChanged={catchUp}
+        onBodyScroll={catchUp}
       />
     </div>
   )

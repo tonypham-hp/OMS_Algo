@@ -116,9 +116,9 @@ export class BoardCellRenderer implements ICellRendererComp<SymbolQuote> {
   private note = ''
   private cell: HTMLElement | null = null
   private text = ''
+  private bornAt = performance.now()
   private value: number | null = null
   private level: PriceLevel | null | undefined = undefined
-  private flip = false
 
   init(params: BoardCellParams) {
     const doc = params.eGridCell?.ownerDocument ?? document
@@ -168,7 +168,8 @@ export class BoardCellRenderer implements ICellRendererComp<SymbolQuote> {
     const value = column.kind === 'symbol' ? null : column.value(quote)
     if (text !== this.text) {
       // Nhấp nháy nền nhạt khi giá trị đổi (không nháy lần đầu, không nháy khi chỉ đổi đơn vị hiển thị).
-      if (canFlash && this.text !== '' && value !== this.value) this.flash(flashDirection(this.value, value))
+      // Ô vừa dựng (dòng vừa cuộn vào khung, nhận giá bù ngay sau đó): không nháy, giá không vừa đổi trước mắt người xem.
+      if (canFlash && performance.now() - this.bornAt > FRESH_CELL_MS && this.text !== '' && value !== this.value) this.flash(flashDirection(this.value, value))
       this.text = text
       this.label.textContent = text
     }
@@ -199,15 +200,57 @@ export class BoardCellRenderer implements ICellRendererComp<SymbolQuote> {
     }
   }
 
-  /**
-   * Hai lớp luân phiên (bp-flash-*-a / -b) cùng hiệu ứng: đổi tên animation thì trình duyệt chạy lại từ đầu, không cần
-   * ép tính lại bố cục. Tắt khi giảm chuyển động hoặc data-flash="off" (board.css).
-   */
   private flash(direction: 'up' | 'down' | 'same') {
-    const cell = this.cell
-    if (!cell) return
-    this.flip = !this.flip
-    cell.classList.remove('bp-flash-up-a', 'bp-flash-up-b', 'bp-flash-down-a', 'bp-flash-down-b', 'bp-flash-same-a', 'bp-flash-same-b')
-    cell.classList.add(`bp-flash-${direction}-${this.flip ? 'a' : 'b'}`)
+    if (this.cell) flashCell(this.cell, direction)
   }
+}
+
+/**
+ * Nhấp nháy ô bằng nền nhạt (Đợt 11A): BẬT lớp nền rồi TẮT sau FLASH_MS bằng một bộ hẹn giờ chung cho mọi ô, KHÔNG dùng
+ * CSS animation. Đo benchmark: animation background-color trên hàng trăm ô đổi mỗi 100 ms bắt trình duyệt vẽ lại mọi
+ * khung hình (long task > 50 ms liên tục); bật/tắt lớp chỉ tốn hai lần đổi style mỗi lần giá đổi.
+ * Không làm gì khi hệ thống giảm chuyển động hoặc Cài đặt tắt nhấp nháy (data-flash="off").
+ */
+export const FLASH_MS = 600
+/** Ô mới dựng trong khoảng này không nháy. */
+const FRESH_CELL_MS = 300
+const FLASH_CLASSES = ['bp-flash-up', 'bp-flash-down', 'bp-flash-same']
+const flashing = new Map<HTMLElement, { cls: string; until: number }>()
+let sweepTimer: ReturnType<typeof setTimeout> | null = null
+const reducedMotion = new WeakMap<Window, MediaQueryList>()
+
+function flashAllowed(cell: HTMLElement): boolean {
+  const doc = cell.ownerDocument
+  const win = doc.defaultView
+  if (doc.documentElement.dataset.flash === 'off' || !win) return false
+  let query = reducedMotion.get(win)
+  if (!query && typeof win.matchMedia === 'function') {
+    query = win.matchMedia('(prefers-reduced-motion: reduce)')
+    reducedMotion.set(win, query)
+  }
+  return !query?.matches
+}
+
+function sweep() {
+  sweepTimer = null
+  const now = performance.now()
+  for (const [cell, state] of flashing) {
+    if (state.until <= now || !cell.isConnected) {
+      cell.classList.remove(state.cls)
+      flashing.delete(cell)
+    }
+  }
+  if (flashing.size > 0) sweepTimer = setTimeout(sweep, 100)
+}
+
+export function flashCell(cell: HTMLElement, direction: 'up' | 'down' | 'same') {
+  if (!flashAllowed(cell)) return
+  const cls = `bp-flash-${direction}`
+  const current = flashing.get(cell)
+  if (current?.cls !== cls) {
+    cell.classList.remove(...FLASH_CLASSES)
+    cell.classList.add(cls)
+  }
+  flashing.set(cell, { cls, until: performance.now() + FLASH_MS })
+  if (sweepTimer === null) sweepTimer = setTimeout(sweep, 100)
 }
