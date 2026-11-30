@@ -1,4 +1,3 @@
-import '@/styles/board.css'
 import { useShallow } from 'zustand/react/shallow'
 import { PriceBoardGrid } from '@/board/PriceBoardGrid'
 import { useMarketStore } from '@/store/market.store'
@@ -16,7 +15,7 @@ export default function PriceBoardPage() {
     <div className="flex flex-col gap-3">
       <h1 className="text-xl font-semibold">Bảng giá</h1>
       <PriceBoardGrid
-        className="bp-grid h-[calc(100vh-11rem)] min-h-80"
+        className="h-[calc(100vh-11rem)] min-h-80"
         symbols={symbols}
         label="Bảng giá"
         selectedSymbol={selected}

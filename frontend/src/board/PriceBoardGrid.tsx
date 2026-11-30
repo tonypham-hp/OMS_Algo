@@ -1,6 +1,8 @@
+import '@/styles/board.css'
 import { AgGridReact } from 'ag-grid-react'
 import type { GridApi, GridReadyEvent } from 'ag-grid-community'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { cn } from '@/lib/utils'
 import { useAppearanceStore } from '@/store/appearance.store'
 import { selectQuote, useMarketStore } from '@/store/market.store'
 import type { SymbolQuote } from '@/types'
@@ -96,7 +98,7 @@ export function PriceBoardGrid({ symbols, label, compact = false, className, sel
 
   const rowHeight = boardRowHeight(density)
   return (
-    <div className={className} data-testid="price-board" data-compact={compact || undefined} role="region" aria-label={label}>
+    <div className={cn('bp-grid', className)} data-testid="price-board" data-compact={compact || undefined} role="region" aria-label={label}>
       <AgGridReact<SymbolQuote>
         theme={boardTheme}
         columnDefs={columnDefs}

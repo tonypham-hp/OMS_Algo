@@ -23,3 +23,41 @@
 .bp-grid .ag-row.bp-row-selected {
   background-color: var(--nav-active);
 }
+
+/* Ký hiệu đi kèm màu (cùng quy ước <PriceMark>, Đợt 9). */
+.bp-grid .bp-mark {
+  display: inline-block;
+  min-width: 0.9em;
+  margin-left: 0.15rem;
+  font-size: 0.7em;
+  text-align: center;
+}
+.bp-grid .bp-mark-box {
+  border: 1px solid currentColor;
+  border-radius: 0.125rem;
+  padding-inline: 0.1rem;
+  line-height: 1;
+  font-weight: 700;
+  font-size: 0.6rem;
+}
+.bp-grid .bp-cell.price-ref {
+  padding-inline: 0.2rem;
+}
+
+/* Nhấp nháy ô đổi giá trị: nền nhạt theo token, 600 ms. Hai tên animation luân phiên để chạy lại mỗi lần đổi. */
+@keyframes bp-flash-up-a { from { background-color: var(--price-flash-up-bg); } to { background-color: transparent; } }
+@keyframes bp-flash-up-b { from { background-color: var(--price-flash-up-bg); } to { background-color: transparent; } }
+@keyframes bp-flash-down-a { from { background-color: var(--price-flash-down-bg); } to { background-color: transparent; } }
+@keyframes bp-flash-down-b { from { background-color: var(--price-flash-down-bg); } to { background-color: transparent; } }
+@keyframes bp-flash-same-a { from { background-color: var(--surface-2); } to { background-color: transparent; } }
+@keyframes bp-flash-same-b { from { background-color: var(--surface-2); } to { background-color: transparent; } }
+.bp-grid .ag-cell.bp-flash-up-a { animation: bp-flash-up-a 0.6s ease-out; }
+.bp-grid .ag-cell.bp-flash-up-b { animation: bp-flash-up-b 0.6s ease-out; }
+.bp-grid .ag-cell.bp-flash-down-a { animation: bp-flash-down-a 0.6s ease-out; }
+.bp-grid .ag-cell.bp-flash-down-b { animation: bp-flash-down-b 0.6s ease-out; }
+.bp-grid .ag-cell.bp-flash-same-a { animation: bp-flash-same-a 0.6s ease-out; }
+.bp-grid .ag-cell.bp-flash-same-b { animation: bp-flash-same-b 0.6s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .bp-grid .ag-cell { animation: none !important; }
+}
+:root[data-flash="off"] .bp-grid .ag-cell { animation: none !important; }
