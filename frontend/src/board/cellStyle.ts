@@ -3,10 +3,9 @@
 // Hàm thuần, test ở cellStyle.test.ts.
 import { getPriceLevel, type PriceLevel } from '@/config/priceColors'
 import type { SymbolQuote } from '@/types'
-import { bookPrice, matchedPrice, type BoardColumn } from './columns'
+import { bookPrice, shownMatchPrice, type BoardColumn } from './columns'
 
-/** Giá đang hiện ở cột khớp: giá khớp, hoặc giá dự kiến trong phiên ATO/ATC (Đợt 11A, mục 5). */
-export const shownMatchPrice = (quote: SymbolQuote): number | null => quote.indicative_price ?? matchedPrice(quote)
+export { shownMatchPrice }
 
 /** Mức giá của một ô; null: ô trung tính (Tổng KL, NN, room) hoặc ô trống. */
 export function boardCellLevel(column: BoardColumn, quote: SymbolQuote): PriceLevel | null {

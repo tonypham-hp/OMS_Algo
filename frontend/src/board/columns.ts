@@ -1,5 +1,6 @@
 // Cột của Bảng giá (Đợt 11A): nhóm cột như bảng giá chứng khoán VN. Mỗi cột có id ỔN ĐỊNH (lưu ẩn/hiện, thứ tự,
 // độ rộng theo tài khoản), lấy giá trị từ SymbolQuote bằng hàm thuần (test được, không phụ thuộc AG Grid).
+import { auctionImbalance } from '@/rules/auction'
 import type { SymbolQuote } from '@/types'
 
 export type BoardGroupId = 'code' | 'reference' | 'bid' | 'match' | 'ask' | 'other'
@@ -55,8 +56,19 @@ export function bookQty(quote: SymbolQuote, side: BookSide, depth: 1 | 2 | 3): n
 /** Giá khớp: chưa khớp lần nào trong ngày thì trống (bảng giá VN không hiện giá tham chiếu ở cột khớp). */
 export const matchedPrice = (quote: SymbolQuote): number | null => (quote.total_volume > 0 ? quote.last_price : null)
 
+/**
+ * Phiên khớp định kỳ (ATO, ATC, lượt khớp của mã hạn chế, mở lại sau tạm ngừng): nguồn giá gửi giá dự kiến.
+ * Khi đó cột Khớp lệnh hiện giá DỰ KIẾN (nhãn "Dự kiến"), KL khớp dự kiến, và KL 1 mua/bán là dư mua/dư bán.
+ */
+export const isIndicative = (quote: SymbolQuote) => quote.indicative_price !== null
+
+/** Giá đang hiện ở cột khớp: giá dự kiến trong phiên định kỳ, không thì giá khớp. */
+export const shownMatchPrice = (quote: SymbolQuote): number | null => quote.indicative_price ?? matchedPrice(quote)
+
+export const auctionOf = (quote: SymbolQuote) => auctionImbalance(quote.depth, quote.indicative_price ?? quote.last_price)
+
 export function changeOf(quote: SymbolQuote): number | null {
-  const price = matchedPrice(quote)
+  const price = shownMatchPrice(quote)
   return price === null ? null : price - quote.ref_price
 }
 
@@ -87,7 +99,9 @@ const bookColumns = (side: BookSide): BoardColumn[] => {
       group: side,
       kind: 'volume',
       width: 72,
-      value: (quote) => bookQty(quote, side, depth),
+      // Phiên định kỳ: KL 1 là dư mua / dư bán sau khớp dự kiến.
+      value: (quote) =>
+        depth === 1 && isIndicative(quote) ? auctionOf(quote)[side === 'bid' ? 'surplusBid' : 'surplusAsk'] : bookQty(quote, side, depth),
       book: { side, level: depth },
     }
     // Bên mua: Giá 3, KL 3 … Giá 1, KL 1; bên bán: Giá 1, KL 1 … Giá 3, KL 3.
@@ -96,13 +110,13 @@ const bookColumns = (side: BookSide): BoardColumn[] => {
 }
 
 export const BOARD_COLUMNS: readonly BoardColumn[] = [
-  { id: 'symbol', header: 'Mã', label: 'Mã chứng khoán', group: 'code', kind: 'symbol', width: 84, value: () => null, compact: true },
+  { id: 'symbol', header: 'Mã', label: 'Mã chứng khoán', group: 'code', kind: 'symbol', width: 136, value: () => null, compact: true },
   { id: 'ref', header: 'TC', label: 'Giá tham chiếu', group: 'reference', kind: 'price', width: 70, value: (q) => q.ref_price, compact: true },
   { id: 'ceiling', header: 'Trần', label: 'Giá trần', group: 'reference', kind: 'price', width: 70, value: (q) => q.ceiling_price, compact: true },
   { id: 'floor', header: 'Sàn', label: 'Giá sàn', group: 'reference', kind: 'price', width: 70, value: (q) => q.floor_price, compact: true },
   ...bookColumns('bid'),
-  { id: 'last', header: 'Giá', label: 'Giá khớp', group: 'match', kind: 'price', width: 80, value: matchedPrice, compact: true },
-  { id: 'lastq', header: 'KL', label: 'KL khớp gần nhất', group: 'match', kind: 'volume', width: 70, value: (q) => (q.total_volume > 0 ? q.last_qty : null) },
+  { id: 'last', header: 'Giá', label: 'Giá khớp', group: 'match', kind: 'price', width: 130, value: shownMatchPrice, compact: true },
+  { id: 'lastq', header: 'KL', label: 'KL khớp gần nhất', group: 'match', kind: 'volume', width: 70, value: (q) => (isIndicative(q) ? auctionOf(q).matched : q.total_volume > 0 ? q.last_qty : null) },
   { id: 'change', header: '+/−', label: 'Thay đổi so tham chiếu', group: 'match', kind: 'change', width: 62, value: changeOf, compact: true },
   { id: 'pct', header: '%', label: 'Thay đổi phần trăm', group: 'match', kind: 'percent', width: 66, value: percentOf, compact: true },
   ...bookColumns('ask'),

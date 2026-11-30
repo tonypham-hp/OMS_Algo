@@ -61,3 +61,26 @@
   .bp-grid .ag-cell { animation: none !important; }
 }
 :root[data-flash="off"] .bp-grid .ag-cell { animation: none !important; }
+
+/* Nhãn trong ô: trạng thái mã (Hạn chế + đếm ngược, Tạm ngừng, Ngừng GD), "Dự kiến" (phiên khớp định kỳ). */
+.bp-grid .bp-tag {
+  display: inline-block;
+  margin-inline: 0.25rem;
+  padding-inline: 0.25rem;
+  border-radius: 0.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.4;
+  vertical-align: 0.1em;
+  background-color: var(--status-neutral-bg);
+  color: var(--status-neutral-fg);
+}
+.bp-grid .bp-tag-warning { background-color: var(--status-warning-bg); color: var(--status-warning-fg); }
+.bp-grid .bp-tag-danger { background-color: var(--status-danger-bg); color: var(--status-danger-fg); }
+.bp-grid .bp-tag-info { background-color: var(--status-info-bg); color: var(--status-info-fg); }
+.bp-grid .bp-tag[hidden] { display: none; }
+/* Giá trị dự kiến: chữ nghiêng (kèm nhãn "Dự kiến"/chữ đọc, không chỉ dựa vào kiểu chữ). */
+.bp-grid .bp-indicative { font-style: italic; }
+.bp-grid .ag-cell.bp-inactive { opacity: 0.75; }

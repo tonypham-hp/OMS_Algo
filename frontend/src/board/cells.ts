@@ -4,13 +4,30 @@ import type { ICellRendererComp, ICellRendererParams } from 'ag-grid-community'
 import { PRICE_COLOR, priceChipClass, type PriceLevel } from '@/config/priceColors'
 import type { SymbolQuote } from '@/types'
 import { boardCellLevel, flashDirection, hasPriceMark } from './cellStyle'
-import type { BoardColumn } from './columns'
+import { isIndicative, type BoardColumn } from './columns'
+import { boardRowStatus } from './rowStatus'
 import { formatBoardChange, formatBoardPercent, formatBoardPrice, formatBoardVolume, type BoardPriceUnit, type BoardVolumeScale } from './format'
 
 /** Ngữ cảnh chung của bảng (AG Grid `context`): đổi cài đặt thì gọi refreshCells({ force: true }). */
 export interface BoardContext {
   unit: BoardPriceUnit
   scale: BoardVolumeScale
+  /** Giờ giả lập (giây trong ngày), cho đếm ngược lượt khớp của mã hạn chế. */
+  simSeconds: number
+}
+
+export const createBoardContext = (simSeconds = 0): BoardContext => ({ unit: 'thousand', scale: 1, simSeconds })
+
+/** Cập nhật ngữ cảnh tại chỗ (AG Grid giữ tham chiếu của object context). Trả về true nếu có đổi. */
+export function updateBoardContext(context: BoardContext, patch: Partial<BoardContext>): boolean {
+  let changed = false
+  for (const key of Object.keys(patch) as Array<keyof BoardContext>) {
+    if (patch[key] !== undefined && context[key] !== patch[key]) {
+      Object.assign(context, { [key]: patch[key] })
+      changed = true
+    }
+  }
+  return changed
 }
 
 export interface BoardCellParams extends ICellRendererParams<SymbolQuote, unknown, BoardContext> {
@@ -20,6 +37,8 @@ export interface BoardCellParams extends ICellRendererParams<SymbolQuote, unknow
 /** Chuỗi hiển thị của một ô (hàm thuần, dùng chung cho renderer và nhãn đọc). */
 export function cellText(column: BoardColumn, quote: SymbolQuote, context: BoardContext): string {
   if (column.kind === 'symbol') return quote.symbol
+  // Mã không giao dịch (tạm ngừng, ngừng do chuyển sàn): giá 3 mức và khớp lệnh để trống.
+  if ((column.book || column.group === 'match') && boardRowStatus(quote, context.simSeconds).inactive) return ''
   const value = column.value(quote)
   switch (column.kind) {
     case 'price':
@@ -34,6 +53,25 @@ export function cellText(column: BoardColumn, quote: SymbolQuote, context: Board
 }
 
 const LEVEL_CLASSES = Object.values(PRICE_COLOR)
+
+/**
+ * Phần phụ của ô: nhãn hiện ra (trạng thái mã, "Dự kiến") và chữ chỉ để đọc (dư mua/bán) trong phiên khớp định kỳ.
+ */
+export function cellNote(column: BoardColumn, quote: SymbolQuote, context: BoardContext): { tag: string | null; tone: string | null; title: string; spoken: string; indicative: boolean } {
+  if (column.kind === 'symbol') {
+    const status = boardRowStatus(quote, context.simSeconds)
+    return { tag: status.tag, tone: status.tone, title: status.title, spoken: '', indicative: false }
+  }
+  if (!isIndicative(quote)) return { tag: null, tone: null, title: '', spoken: '', indicative: false }
+  if (column.id === 'last') return { tag: 'Dự kiến', tone: 'info', title: 'Giá khớp dự kiến (phiên khớp định kỳ)', spoken: '', indicative: true }
+  if (column.id === 'lastq') return { tag: null, tone: null, title: 'KL khớp dự kiến', spoken: ' khớp dự kiến', indicative: true }
+  if (column.id === 'change' || column.id === 'pct') return { tag: null, tone: null, title: 'So với giá dự kiến', spoken: '', indicative: true }
+  if (column.book?.level === 1 && column.kind === 'volume') {
+    const label = column.book.side === 'bid' ? 'Dư mua sau khớp dự kiến' : 'Dư bán sau khớp dự kiến'
+    return { tag: null, tone: null, title: label, spoken: ` ` + label.toLowerCase(), indicative: true }
+  }
+  return { tag: null, tone: null, title: '', spoken: '', indicative: false }
+}
 
 /**
  * Ký hiệu đi kèm màu, cùng quy ước với <PriceMark> (Đợt 9): trần "T", sàn "S" (đọc "Giá trần"/"Giá sàn"),
@@ -69,6 +107,9 @@ export class BoardCellRenderer implements ICellRendererComp<SymbolQuote> {
   private gui!: HTMLSpanElement
   private label!: HTMLSpanElement
   private mark: HTMLSpanElement | null = null
+  private tag: HTMLSpanElement | null = null
+  private spoken: HTMLSpanElement | null = null
+  private note = ''
   private cell: HTMLElement | null = null
   private text = ''
   private value: number | null = null
@@ -80,8 +121,14 @@ export class BoardCellRenderer implements ICellRendererComp<SymbolQuote> {
     this.cell = params.eGridCell ?? null
     this.gui = doc.createElement('span')
     this.gui.className = 'bp-cell'
+    this.tag = doc.createElement('span')
+    this.tag.hidden = true
     this.label = doc.createElement('span')
-    this.gui.append(this.label)
+    this.spoken = doc.createElement('span')
+    this.spoken.className = 'sr-only'
+    // Mã: "XRS [Hạn chế 07:12]"; cột khớp: "[Dự kiến] 24,95".
+    if (params.boardColumn.kind === 'symbol') this.gui.append(this.label, this.tag, this.spoken)
+    else this.gui.append(this.tag, this.label, this.spoken)
     if (hasPriceMark(params.boardColumn)) {
       this.mark = doc.createElement('span')
       this.gui.append(this.mark)
@@ -111,6 +158,21 @@ export class BoardCellRenderer implements ICellRendererComp<SymbolQuote> {
       this.label.textContent = text
     }
     this.value = value
+    const note = cellNote(column, quote, params.context)
+    const noteKey = `${note.tag}|${note.tone}|${note.title}|${note.spoken}|${note.indicative}`
+    if (noteKey !== this.note) {
+      this.note = noteKey
+      if (this.tag) {
+        this.tag.hidden = note.tag === null
+        this.tag.textContent = note.tag ?? ''
+        this.tag.className = note.tone ? `bp-tag bp-tag-${note.tone}` : 'bp-tag'
+      }
+      if (this.spoken) this.spoken.textContent = note.spoken
+      if (note.title) this.gui.title = note.title
+      else this.gui.removeAttribute('title')
+      this.gui.classList.toggle('bp-indicative', note.indicative)
+      this.cell?.classList.toggle('bp-inactive', column.kind === 'symbol' && boardRowStatus(quote, params.context.simSeconds).inactive)
+    }
     const level = text === '' ? null : boardCellLevel(column, quote)
     if (level !== this.level) {
       this.level = level
