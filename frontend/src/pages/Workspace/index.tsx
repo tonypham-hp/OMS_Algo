@@ -10,7 +10,7 @@ import { WindowHotkeys } from '@/hotkeys/WindowHotkeys'
 import { useDemoStore } from '@/store/demo.store'
 import { useUiStore } from '@/store/ui.store'
 import { shouldStartTour } from '@/tour/tourState'
-import { focusPanel, openTicket } from '@/workspace/commands'
+import { focusPanel, openTicket, showPanel } from '@/workspace/commands'
 import { setWorkspaceDemoBridge } from '@/workspace/demoBridge'
 import { LAYOUT } from '@/config/theme'
 import { useAuthStore } from '@/store/auth.store'
@@ -80,6 +80,12 @@ export default function Workspace() {
         // Chưa có panel Chi tiết cùng nhóm: mở thêm bên phải panel vừa bấm.
         const added = addWorkspacePanel(api, 'order-detail', { referencePanel: fromPanelId, direction: 'right' }, { group })
         if (group === 'none') added.api.updateParameters({ group, orderId })
+      },
+      openTicket: (side) => {
+        if (apiRef.current) openTicket(apiRef.current, side)
+      },
+      showPanel: (kind) => {
+        if (apiRef.current) showPanel(apiRef.current, kind)
       },
       // Tách panel ra cửa sổ riêng (Đợt 10B): chỉ từ thao tác bấm menu; khóa khi đang Demo.
       popout: (panelId) => {

@@ -20,8 +20,12 @@
 .bp-grid .ag-header-group-cell-label {
   justify-content: center;
 }
+/* Dòng đang chọn: nền --surface-2 (giữ tương phản ≥ 4,5:1 với mọi màu giá, như bảng cũ) và vạch nhấn bên trái. */
 .bp-grid .ag-row.bp-row-selected {
-  background-color: var(--nav-active);
+  background-color: var(--surface-2);
+}
+.bp-grid .ag-row.bp-row-selected .ag-cell[col-id="symbol"] {
+  box-shadow: inset 3px 0 0 var(--focus-ring);
 }
 
 /* Ký hiệu đi kèm màu (cùng quy ước <PriceMark>, Đợt 9). */
@@ -84,3 +88,21 @@
 /* Giá trị dự kiến: chữ nghiêng (kèm nhãn "Dự kiến"/chữ đọc, không chỉ dựa vào kiểu chữ). */
 .bp-grid .bp-indicative { font-style: italic; }
 .bp-grid .ag-cell.bp-inactive { opacity: 0.75; }
+
+/* Ô Mã: nút không viền, cùng màu chữ của ô. */
+.bp-grid .bp-symbol-btn {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+/* Ô giá bấm được (3 mức mua/bán): con trỏ tay, gạch chân khi rê. */
+.bp-grid .ag-cell.bp-pick { cursor: pointer; }
+.bp-grid .ag-cell.bp-pick:hover .bp-cell > span:first-of-type:not(.bp-tag) { text-decoration: underline; }
+
+/* Nội dung ô trên một dòng (mã + nhãn trạng thái, "Dự kiến" + giá). */
+.bp-grid .bp-cell {
+  white-space: nowrap;
+}

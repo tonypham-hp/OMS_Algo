@@ -33,6 +33,12 @@ interface UiState {
   /** Giá vừa bấm trên sổ lệnh, để ticket điền vào ô giá. `nonce` đổi mỗi lần bấm, kể cả bấm lại cùng giá. */
   pickedPrice: { price: number; nonce: number } | null
   pickPrice: (price: number) => void
+  /**
+   * Yêu cầu phiếu lệnh (ngoài Bàn làm việc) đổi chiều Mua/Bán: bảng giá bấm giá bên bán thì Mua, bên mua thì Bán,
+   * phím B/S trên dòng đang chọn (Đợt 11A). Chỉ đổi phiếu, không gửi lệnh.
+   */
+  sideRequest: { side: 'BUY' | 'SELL'; nonce: number } | null
+  requestSide: (side: 'BUY' | 'SELL') => void
   /** Hộp tìm nhanh (Ctrl+K) đang mở. */
   paletteOpen: boolean
   setPaletteOpen: (open: boolean) => void
@@ -61,6 +67,8 @@ export const useUiStore = create<UiState>()((set, get) => ({
   shortcutsContainer: undefined,
   setShortcutsOpen: (shortcutsOpen, shortcutsContainer) => set({ shortcutsOpen, shortcutsContainer }),
   pickPrice: (price) => set({ pickedPrice: { price, nonce: (get().pickedPrice?.nonce ?? 0) + 1 } }),
+  sideRequest: null,
+  requestSide: (side) => set({ sideRequest: { side, nonce: (get().sideRequest?.nonce ?? 0) + 1 } }),
   sidebarCollapsed: readCollapsed(),
   toggleSidebar: () => {
     const sidebarCollapsed = !get().sidebarCollapsed

@@ -18,7 +18,7 @@ function toColDef(column: BoardColumn): ColDef<SymbolQuote> {
     sortable: false,
     cellRenderer: BoardCellRenderer,
     cellRendererParams: { boardColumn: column },
-    cellClass: column.kind === 'symbol' ? 'bp-symbol' : 'bp-num',
+    cellClass: column.kind === 'symbol' ? 'bp-symbol' : column.book && column.kind === 'price' ? ['bp-num', 'bp-pick'] : 'bp-num',
     headerClass: column.kind === 'symbol' ? undefined : 'bp-num-header',
     hide: column.hiddenByDefault,
     ...(column.kind === 'symbol'

@@ -1,6 +1,6 @@
 import '@/styles/board.css'
 import { AgGridReact } from 'ag-grid-react'
-import type { ColumnMovedEvent, ColumnPinnedEvent, ColumnResizedEvent, GridApi, GridReadyEvent, RowClassRules, RowDragEndEvent } from 'ag-grid-community'
+import type { CellClickedEvent, CellFocusedEvent, CellKeyDownEvent, ColumnMovedEvent, ColumnPinnedEvent, ColumnResizedEvent, GridApi, GridReadyEvent, RowClassRules, RowDragEndEvent } from 'ag-grid-community'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useAppearanceStore } from '@/store/appearance.store'
@@ -9,9 +9,19 @@ import type { SymbolQuote } from '@/types'
 import { boardRowHeight, boardTheme, registerBoardModules } from './agGrid'
 import { createBoardContext, updateBoardContext, type BoardContext } from './cells'
 import { buildColumnDefs, getRowId } from './columnDefs'
+import { columnById } from './columns'
 import { normalizeColumnState, type SavedColumn } from './columnState'
 
 registerBoardModules()
+
+/**
+ * Test e2e dừng đồng hồ (page.clock) thì giao dịch async của AG Grid cũng dừng: cho test áp nốt (chỉ bản dev),
+ * gọi sau __omsFlushMarket.
+ */
+const liveGrids = new Set<GridApi<SymbolQuote>>()
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  ;(window as unknown as { __omsFlushBoards?: () => void }).__omsFlushBoards = () => liveGrids.forEach((api) => api.flushAsyncTransactions())
+}
 
 export interface PriceBoardGridProps {
   /** Mã theo đúng thứ tự hiển thị (tab, danh mục, bộ lọc đã áp). */
@@ -29,6 +39,19 @@ export interface PriceBoardGridProps {
   onColumnStateChange?: (state: SavedColumn[]) => void
   /** Cho kéo dòng để đổi thứ tự (đang xem danh mục, không lọc/tìm). */
   onReorder?: (symbols: string[]) => void
+  /**
+   * Bấm giá ở 3 mức: điền giá vào phiếu lệnh. Giá bên BÁN → phiếu MUA, giá bên MUA → phiếu BÁN (mua khớp với người bán).
+   * Chỉ điền phiếu: người dùng vẫn phải bấm Đặt lệnh rồi Xác nhận.
+   */
+  onPickPrice?: (symbol: string, price: number, side: 'BUY' | 'SELL') => void
+  /** Bấm đúp dòng, hoặc B/S trên dòng đang chọn: mở phiếu (B/S kèm chiều). */
+  onOpenTicket?: (symbol: string, side?: 'BUY' | 'SELL') => void
+  /** Enter trên dòng: mở Sổ lệnh 3 mức của mã. */
+  onOpenBook?: (symbol: string) => void
+  /** Phím W: bật/tắt "Theo dõi mã này". */
+  onToggleWatch?: (symbol: string) => void
+  /** Bảng tự xử lý phím B/S (tắt trong Bàn làm việc: phím tắt của bàn làm việc đã làm việc này theo nhóm liên kết). */
+  tradeKeys?: boolean
 }
 
 /** Lớp dòng đọc từ ngữ cảnh (không đổi tham chiếu): đổi mã chọn chỉ vẽ lại hai dòng liên quan. */
@@ -53,6 +76,11 @@ export function PriceBoardGrid({
   columnState = null,
   onColumnStateChange,
   onReorder,
+  onPickPrice,
+  onOpenTicket,
+  onOpenBook,
+  onToggleWatch,
+  tradeKeys = true,
 }: PriceBoardGridProps) {
   const apiRef = useRef<GridApi<SymbolQuote> | null>(null)
   const sentRef = useRef(new Map<string, SymbolQuote>())
@@ -61,6 +89,7 @@ export function PriceBoardGrid({
   const unit = useAppearanceStore((state) => state.settings.boardPriceUnit)
   const scale = useAppearanceStore((state) => state.settings.boardVolumeScale)
   const [context] = useState(() => createBoardContext(useMarketStore.getState().sim_seconds))
+  const [rendered, setRendered] = useState(false)
   const columnDefs = useMemo(() => buildColumnDefs(compact), [compact])
   const reorderable = Boolean(onReorder)
 
@@ -178,9 +207,56 @@ export function PriceBoardGrid({
     [onReorder],
   )
 
+  // Bấm giá 3 mức: điền phiếu (giá bán → Mua, giá mua → Bán). Bấm ô khác: chọn mã.
+  const onCellClicked = useCallback(
+    (event: CellClickedEvent<SymbolQuote>) => {
+      const quote = event.data
+      if (!quote) return
+      onSelect?.(quote.symbol)
+      const column = columnById(event.column.getColId())
+      if (!column?.book || column.kind !== 'price' || !onPickPrice) return
+      const price = column.value(quote)
+      if (price !== null && !(quote.board === null || quote.halt?.status === 'HALTED')) {
+        onPickPrice(quote.symbol, price, column.book.side === 'ask' ? 'BUY' : 'SELL')
+      }
+    },
+    [onSelect, onPickPrice],
+  )
+
+  // Dòng đang chọn đi theo ô đang focus (mũi tên, Home/End, PageUp/PageDown).
+  const onCellFocused = useCallback(
+    (event: CellFocusedEvent<SymbolQuote>) => {
+      if (event.rowIndex === null || event.rowPinned) return
+      const symbol = event.api.getDisplayedRowAtIndex(event.rowIndex)?.data?.symbol
+      if (symbol) onSelect?.(symbol)
+    },
+    [onSelect],
+  )
+
+  const onCellKeyDown = useCallback(
+    (event: CellKeyDownEvent<SymbolQuote>) => {
+      const keyboard = event.event as KeyboardEvent | null | undefined
+      const symbol = event.data?.symbol
+      if (!keyboard || !symbol || keyboard.ctrlKey || keyboard.metaKey || keyboard.altKey) return
+      const key = keyboard.key.toLowerCase()
+      if (key === 'enter' && onOpenBook) {
+        keyboard.preventDefault()
+        onOpenBook(symbol)
+      } else if (tradeKeys && (key === 'b' || key === 's') && onOpenTicket) {
+        keyboard.preventDefault()
+        onOpenTicket(symbol, key === 'b' ? 'BUY' : 'SELL')
+      } else if (key === 'w' && onToggleWatch) {
+        keyboard.preventDefault()
+        onToggleWatch(symbol)
+      }
+    },
+    [onOpenBook, onOpenTicket, onToggleWatch, tradeKeys],
+  )
+
   const onGridReady = useCallback(
     (event: GridReadyEvent<SymbolQuote>) => {
       apiRef.current = event.api
+      liveGrids.add(event.api)
       applyColumns(event.api)
       event.api.setGridOption('rowData', collectRows())
     },
@@ -189,6 +265,7 @@ export function PriceBoardGrid({
 
   useEffect(
     () => () => {
+      if (apiRef.current) liveGrids.delete(apiRef.current)
       apiRef.current = null
     },
     [],
@@ -196,7 +273,9 @@ export function PriceBoardGrid({
 
   const rowHeight = boardRowHeight(density)
   return (
-    <div className={cn('bp-grid', className)} data-testid="price-board" data-compact={compact || undefined} role="region" aria-label={label}>
+    <div className={cn('bp-grid', className)} data-testid="price-board" data-compact={compact || undefined}
+      data-demo-id={rendered ? (compact ? 'price-board-compact-ready' : 'price-board-ready') : undefined}
+      role="region" aria-label={label}>
       <AgGridReact<SymbolQuote>
         theme={boardTheme}
         columnDefs={columnDefs}
@@ -215,8 +294,15 @@ export function PriceBoardGrid({
         onColumnMoved={onColumnChanged}
         onColumnResized={onColumnChanged}
         onColumnPinned={onColumnChanged}
-        onCellClicked={(event) => event.data && onSelect?.(event.data.symbol)}
+        onCellClicked={onCellClicked}
+        onCellDoubleClicked={(event) => event.data && onOpenTicket?.(event.data.symbol)}
+        onCellFocused={onCellFocused}
+        onCellKeyDown={onCellKeyDown}
+        // Một điểm dừng Tab: Tab / Shift+Tab rời bảng, đi trong bảng bằng mũi tên (mẫu Grid WAI-ARIA).
+        tabToNextCell={() => false}
+        tabToNextHeader={() => false}
         onGridReady={onGridReady}
+        onFirstDataRendered={() => setRendered(true)}
       />
     </div>
   )

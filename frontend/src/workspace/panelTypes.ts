@@ -1,7 +1,7 @@
 // Loại panel của Bàn làm việc (Đợt 10A). Thuần dữ liệu (không React) để dùng chung cho registry, bố cục mẫu,
 // migrate bố cục đã lưu, phím tắt và test.
 
-export type PanelKind = 'watchlist' | 'ticket' | 'depth' | 'blotter' | 'order-detail' | 'algos' | 'notifications'
+export type PanelKind = 'watchlist' | 'board' | 'ticket' | 'depth' | 'blotter' | 'order-detail' | 'algos' | 'notifications'
 
 /** Nhóm liên kết theo màu: các panel cùng nhóm dùng chung mã đang chọn và lệnh đang xem. */
 export type LinkGroup = 'none' | '1' | '2' | '3' | '4'
@@ -21,6 +21,12 @@ export interface PanelKindInfo {
 
 export const PANEL_KINDS: Record<PanelKind, PanelKindInfo> = {
   watchlist: { title: 'Danh mục theo dõi', description: 'Bảng giá thu gọn, chọn mã cho cả nhóm', demoId: 'ws-watchlist', linkable: true },
+  board: {
+    title: 'Bảng giá',
+    description: 'Bảng giá đầy đủ: 3 mức mua/bán, khớp lệnh, NN; bấm giá điền phiếu cùng nhóm',
+    demoId: 'ws-board',
+    linkable: true,
+  },
   ticket: { title: 'Phiếu lệnh', description: 'Đặt lệnh, luôn qua bước xác nhận', demoId: 'ws-ticket', linkable: true, hotkey: 'B / S' },
   depth: { title: 'Sổ lệnh 3 mức', description: '3 mức giá mua, bán tốt nhất của mã', demoId: 'ws-depth', linkable: true, hotkey: 'D' },
   blotter: { title: 'Sổ lệnh', description: 'Lệnh cha, tiến độ, thao tác Sửa/Hủy/Tạm dừng', demoId: 'ws-blotter', linkable: true, hotkey: 'O' },
@@ -29,7 +35,7 @@ export const PANEL_KINDS: Record<PanelKind, PanelKindInfo> = {
   notifications: { title: 'Thông báo', description: 'Thông báo lệnh, bấm để mở chi tiết', demoId: 'ws-notifications', linkable: true, hotkey: 'N' },
 }
 
-export const PANEL_KIND_ORDER: ReadonlyArray<PanelKind> = ['watchlist', 'ticket', 'depth', 'blotter', 'order-detail', 'algos', 'notifications']
+export const PANEL_KIND_ORDER: ReadonlyArray<PanelKind> = ['watchlist', 'board', 'ticket', 'depth', 'blotter', 'order-detail', 'algos', 'notifications']
 
 export const isPanelKind = (value: unknown): value is PanelKind => typeof value === 'string' && value in PANEL_KINDS
 

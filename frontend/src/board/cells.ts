@@ -109,7 +109,7 @@ function fillMark(mark: HTMLSpanElement, level: PriceLevel | null) {
 
 export class BoardCellRenderer implements ICellRendererComp<SymbolQuote> {
   private gui!: HTMLSpanElement
-  private label!: HTMLSpanElement
+  private label!: HTMLElement
   private mark: HTMLSpanElement | null = null
   private tag: HTMLSpanElement | null = null
   private spoken: HTMLSpanElement | null = null
@@ -127,7 +127,18 @@ export class BoardCellRenderer implements ICellRendererComp<SymbolQuote> {
     this.gui.className = 'bp-cell'
     this.tag = doc.createElement('span')
     this.tag.hidden = true
-    this.label = doc.createElement('span')
+    // Ô Mã là nút (bấm để chọn mã) nhưng KHÔNG nhận Tab: bảng chỉ có một điểm dừng Tab, đi trong bảng bằng mũi tên.
+    if (params.boardColumn.kind === 'symbol') {
+      const button = doc.createElement('button')
+      button.type = 'button'
+      button.tabIndex = -1
+      button.className = 'bp-symbol-btn'
+      // Bấm chuột không đưa focus vào nút: focus ở ô (AG Grid), để mũi tên và phím B/S/Enter đi theo ô.
+      button.addEventListener('mousedown', (event) => event.preventDefault())
+      this.label = button
+    } else {
+      this.label = doc.createElement('span')
+    }
     this.spoken = doc.createElement('span')
     this.spoken.className = 'sr-only'
     // Mã: "XRS [Hạn chế 07:12]"; cột khớp: "[Dự kiến] 24,95".

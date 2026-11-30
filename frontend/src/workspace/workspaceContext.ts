@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { LinkGroup } from './panelTypes'
+import type { LinkGroup, PanelKind } from './panelTypes'
 
 /** Thao tác cấp bàn làm việc mà panel cần (cần tới dockview api, nên do trang Bàn làm việc cung cấp). */
 export interface WorkspaceActions {
@@ -11,6 +11,10 @@ export interface WorkspaceActions {
   popoutToScreen: (panelId: string) => void
   /** Trình duyệt có Window Management API không (ẩn mục "Mở trên màn hình khác…" nếu không). */
   canPlaceOnScreen: boolean
+  /** Mở Phiếu lệnh của nhóm panel đang hoạt động (như phím B/S); không có chiều thì giữ chiều đang chọn (Đợt 11A). */
+  openTicket: (side?: 'BUY' | 'SELL') => void
+  /** Tới panel một loại của nhóm đang hoạt động, chưa có thì mở thêm (Enter trên bảng giá: Sổ lệnh 3 mức). */
+  showPanel: (kind: PanelKind) => void
 }
 
 export const WorkspaceActionsContext = createContext<WorkspaceActions | null>(null)

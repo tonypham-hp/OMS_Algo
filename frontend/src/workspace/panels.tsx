@@ -14,6 +14,7 @@ import { OrderBlotter } from '@/pages/OrderBook/OrderBlotter'
 import { OrderDetailView } from '@/pages/OrderDetail/OrderDetailView'
 import { OrderTicket } from '@/pages/PlaceOrder/OrderTicket'
 import { PriceBoardTable } from '@/pages/PlaceOrder/PriceBoard'
+import { BoardPanel } from '@/board/BoardPanel'
 import { DraftDialog } from '@/pages/Workspace/DraftDialog'
 import { PanelFrame } from '@/pages/Workspace/PanelFrame'
 import { selectQuote, useMarketStore } from '@/store/market.store'
@@ -256,6 +257,8 @@ function PanelBody({ kind, panelApi, params }: { kind: PanelKind; panelApi: Dock
   switch (kind) {
     case 'watchlist':
       return <PriceBoardTable />
+    case 'board':
+      return <BoardPanel />
     case 'ticket':
       return <TicketBody panelApi={panelApi} params={params} />
     case 'depth':

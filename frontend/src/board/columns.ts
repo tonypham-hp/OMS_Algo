@@ -110,7 +110,7 @@ const bookColumns = (side: BookSide): BoardColumn[] => {
 }
 
 export const BOARD_COLUMNS: readonly BoardColumn[] = [
-  { id: 'symbol', header: 'Mã', label: 'Mã chứng khoán', group: 'code', kind: 'symbol', width: 136, value: () => null, compact: true },
+  { id: 'symbol', header: 'Mã', label: 'Mã chứng khoán', group: 'code', kind: 'symbol', width: 156, value: () => null, compact: true },
   { id: 'ref', header: 'TC', label: 'Giá tham chiếu', group: 'reference', kind: 'price', width: 70, value: (q) => q.ref_price, compact: true },
   { id: 'ceiling', header: 'Trần', label: 'Giá trần', group: 'reference', kind: 'price', width: 70, value: (q) => q.ceiling_price, compact: true },
   { id: 'floor', header: 'Sàn', label: 'Giá sàn', group: 'reference', kind: 'price', width: 70, value: (q) => q.floor_price, compact: true },

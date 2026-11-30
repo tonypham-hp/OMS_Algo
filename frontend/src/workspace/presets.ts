@@ -35,7 +35,7 @@ export function addWorkspacePanel(
 /**
  * Dựng bố cục mẫu trên bàn làm việc trống:
  * - Cơ bản: Danh mục | Phiếu lệnh, Sổ lệnh ở dưới.
- * - Chuyên nghiệp: Danh mục | Sổ lệnh 3 mức | Phiếu lệnh; dưới là Sổ lệnh (kèm tab Thuật toán đang chạy) | Chi tiết lệnh | Thông báo.
+ * - Chuyên nghiệp: Danh mục (kèm tab Bảng giá đầy đủ, Đợt 11A) | Sổ lệnh 3 mức | Phiếu lệnh; dưới là Sổ lệnh (kèm tab Thuật toán đang chạy) | Chi tiết lệnh | Thông báo.
  * Mọi panel ở Nhóm 1 để chọn mã ở Danh mục là cả bàn đổi theo.
  */
 export function applyPreset(api: DockviewApi, preset: PresetId) {
@@ -48,6 +48,7 @@ export function applyPreset(api: DockviewApi, preset: PresetId) {
     ticket.group.api.setSize({ width: 420 })
     blotter.group.api.setSize({ height: 300 })
   } else {
+    addWorkspacePanel(api, 'board', { referencePanel: watchlist, direction: 'within' }, { id: 'board-1', inactive: true })
     const depth = addWorkspacePanel(api, 'depth', { referencePanel: watchlist, direction: 'right' }, { id: 'depth-1' })
     const ticket = addWorkspacePanel(api, 'ticket', { referencePanel: depth, direction: 'right' }, { id: 'ticket-1' })
     const blotter = addWorkspacePanel(api, 'blotter', { direction: 'below' }, { id: 'blotter-1' })

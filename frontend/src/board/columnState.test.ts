@@ -4,7 +4,7 @@ import { defaultColumnState, moveColumn, normalizeColumnState, setColumnHidden, 
 describe('cài đặt cột bảng giá', () => {
   it('mặc định: mọi cột hiện, chỉ cột Mã ghim trái', () => {
     const state = defaultColumnState()
-    expect(state[0]).toEqual({ colId: 'symbol', hide: false, width: 136, pinned: 'left' })
+    expect(state[0]).toEqual({ colId: 'symbol', hide: false, width: 156, pinned: 'left' })
     expect(state.filter((column) => column.pinned === 'left')).toHaveLength(1)
     expect(state.every((column) => !column.hide)).toBe(true)
   })
