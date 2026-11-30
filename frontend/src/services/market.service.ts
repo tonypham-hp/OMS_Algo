@@ -1,6 +1,6 @@
 import { resetDemoDay } from '@/mocks/runtime'
 import { marketSimulator } from '@/mocks/simulator'
-import type { MarketState, SimSpeed } from '@/types'
+import type { MarketState, MarketTrade, SimSpeed } from '@/types'
 
 // Hiện lấy giá từ bộ giả lập chạy trong trình duyệt. Khi có backend, chỉ cần đổi phần ruột
 // của `subscribe` sang WebSocket; component và hook không phải sửa.
@@ -13,6 +13,8 @@ export const marketService = {
       marketSimulator.stop()
     }
   },
+  /** Tick khớp toàn thị trường sau mỗi nhịp (đủ từng lần, không gộp). */
+  subscribeTrades: (listener: (trades: MarketTrade[]) => void) => marketSimulator.onTrades(listener),
   setSpeed: (speed: SimSpeed) => marketSimulator.setSpeed(speed),
   resetDay: () => resetDemoDay(),
   nextDay: () => marketSimulator.nextDay(),

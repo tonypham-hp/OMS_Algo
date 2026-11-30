@@ -13,7 +13,7 @@ import {
 import { getPriceColor, PRICE_COLOR, priceChipClass } from '@/config/priceColors'
 import { formatNumber, formatPercent, formatSigned } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { useMarketStore } from '@/store/market.store'
+import { selectQuote, useMarketStore } from '@/store/market.store'
 import { getDisplayPrice, isAuctionSession } from '@/utils/hose'
 import { useSymbolScope } from '@/workspace/symbolScope'
 
@@ -32,7 +32,7 @@ const PriceRow = memo(function PriceRow({
   selected: boolean
   onSelect: (symbol: string) => void
 }) {
-  const quote = useMarketStore((state) => state.quotes.find((item) => item.symbol === symbol))
+  const quote = useMarketStore((state) => selectQuote(state, symbol))
   if (!quote) return null
   const price = getDisplayPrice(quote)
   const change = price - quote.ref_price

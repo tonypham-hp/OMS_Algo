@@ -16,7 +16,7 @@ import { OrderTicket } from '@/pages/PlaceOrder/OrderTicket'
 import { PriceBoardTable } from '@/pages/PlaceOrder/PriceBoard'
 import { DraftDialog } from '@/pages/Workspace/DraftDialog'
 import { PanelFrame } from '@/pages/Workspace/PanelFrame'
-import { useMarketStore } from '@/store/market.store'
+import { selectQuote, useMarketStore } from '@/store/market.store'
 import { useWorkspaceStore } from '@/store/workspace.store'
 import { PANEL_KIND_ORDER, type LinkGroup, type PanelKind, type PanelParams } from './panelTypes'
 import { SymbolScopeContext, useSymbolScope, type SymbolScope } from './symbolScope'
@@ -197,7 +197,7 @@ export function TicketBody({ panelApi, params, mini = false }: { panelApi: Ticke
 /** Sổ lệnh 3 mức của mã đang chọn trong nhóm; bấm một mức thì phiếu lệnh cùng nhóm điền giá đó. */
 function DepthBody() {
   const { symbol, pickPrice } = useSymbolScope()
-  const quote = useMarketStore((state) => state.quotes.find((item) => item.symbol === symbol))
+  const quote = useMarketStore((state) => selectQuote(state, symbol))
   const session = useMarketStore((state) => state.session)
   const loading = useMarketStore((state) => state.received_at === 0)
   return <OrderBook3 quote={quote} session={session} loading={loading} onPickPrice={pickPrice} />

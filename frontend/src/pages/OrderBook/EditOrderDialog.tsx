@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label'
 import { useUpdateOrder } from '@/hooks/useOrders'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { useMarketStore } from '@/store/market.store'
+import { selectQuote, useMarketStore } from '@/store/market.store'
 import type { ParentOrder } from '@/types'
 import { createEditOrderSchema, describeAmend, hasLimitPrice, type EditOrderValues } from './editOrderSchema'
 
@@ -26,7 +26,7 @@ interface EditOrderDialogProps {
 }
 
 function getQuote(symbol: string) {
-  return useMarketStore.getState().quotes.find((quote) => quote.symbol === symbol)
+  return selectQuote(useMarketStore.getState(), symbol)
 }
 
 /** Component được tạo mới mỗi lần mở (nhờ `key` ở nơi gọi), nên form luôn lấy đúng giá trị của lệnh. */
