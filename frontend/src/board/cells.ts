@@ -14,15 +14,19 @@ export interface BoardContext {
   scale: BoardVolumeScale
   /** Giờ giả lập (giây trong ngày), cho đếm ngược lượt khớp của mã hạn chế. */
   simSeconds: number
+  /** Mã đang chọn (tô dòng). */
+  selectedSymbol: string | null
+  /** Đang cho kéo dòng đổi thứ tự (xem danh mục). */
+  reorderable: boolean
 }
 
-export const createBoardContext = (simSeconds = 0): BoardContext => ({ unit: 'thousand', scale: 1, simSeconds })
+export const createBoardContext = (simSeconds = 0): BoardContext => ({ unit: 'thousand', scale: 1, simSeconds, selectedSymbol: null, reorderable: false })
 
 /** Cập nhật ngữ cảnh tại chỗ (AG Grid giữ tham chiếu của object context). Trả về true nếu có đổi. */
 export function updateBoardContext(context: BoardContext, patch: Partial<BoardContext>): boolean {
   let changed = false
   for (const key of Object.keys(patch) as Array<keyof BoardContext>) {
-    if (patch[key] !== undefined && context[key] !== patch[key]) {
+    if (key in patch && patch[key] !== undefined && context[key] !== patch[key]) {
       Object.assign(context, { [key]: patch[key] })
       changed = true
     }
