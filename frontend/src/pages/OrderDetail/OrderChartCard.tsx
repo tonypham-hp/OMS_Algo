@@ -45,6 +45,7 @@ export function OrderChartCard({ order, detail }: OrderChartCardProps) {
             onTimeframeChange={setTimeframe}
             orderLines={orderLines}
             algo={algo}
+            amendOrder={order}
           />
         </div>
       </CardContent>

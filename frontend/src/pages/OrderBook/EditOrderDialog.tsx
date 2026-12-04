@@ -23,6 +23,8 @@ import { createEditOrderSchema, describeAmend, hasLimitPrice, type EditOrderValu
 interface EditOrderDialogProps {
   order: ParentOrder
   onClose: () => void
+  /** Giá giới hạn điền sẵn (kéo đường giá trên biểu đồ): ô giá mở ra đã là giá mới, sẵn cảnh báo ưu tiên. */
+  initialLimitPrice?: number
 }
 
 function getQuote(symbol: string) {
@@ -30,14 +32,18 @@ function getQuote(symbol: string) {
 }
 
 /** Component được tạo mới mỗi lần mở (nhờ `key` ở nơi gọi), nên form luôn lấy đúng giá trị của lệnh. */
-export function EditOrderDialog({ order, onClose }: EditOrderDialogProps) {
+export function EditOrderDialog({ order, onClose, initialLimitPrice }: EditOrderDialogProps) {
   const updateOrder = useUpdateOrder()
   const [schema] = useState(() => createEditOrderSchema(order, () => getQuote(order.symbol)))
+  // `original` là mốc so sánh (giá trị gốc của lệnh); giá điền sẵn khi kéo biểu đồ chỉ đổi giá trị khởi tạo của form.
   const original: EditOrderValues = { total_qty: order.total_qty, limit_price: order.limit_price }
   const { control, handleSubmit, reset } = useForm<EditOrderValues>({
     resolver: zodResolver(schema),
     mode: 'onChange',
-    defaultValues: original,
+    defaultValues:
+      initialLimitPrice !== undefined && hasLimitPrice(order)
+        ? { ...original, limit_price: initialLimitPrice }
+        : original,
   })
   // KRX: mỗi lần sửa chỉ đổi giá HOẶC khối lượng. Đã sửa một ô thì ô còn lại bị khóa.
   const current = useWatch({ control }) as EditOrderValues

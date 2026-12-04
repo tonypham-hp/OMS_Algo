@@ -11,9 +11,11 @@ import { sessionDates } from '@/rules/calendar'
 import { useSymbolSession } from '@/hooks/useSymbolSession'
 import { useMarketStore, useQuote } from '@/store/market.store'
 import { useSymbolScope } from '@/workspace/symbolScope'
+import type { ParentOrder } from '@/types'
 import type { AlgoOverlay } from './algoOverlay'
 import { aggregateCandles, bucketStart, type Candle, type Timeframe, TIMEFRAME_LABELS, TIMEFRAMES } from './candles'
 import { generateHistoryCandles } from './history'
+import { OrderLineHandles } from './OrderLineHandles'
 import type { OrderLineSpec } from './orderLines'
 import { usePriceChart, type PriceBand } from './useChart'
 
@@ -28,13 +30,15 @@ interface PriceChartProps {
   orderLines?: OrderLineSpec[]
   /** Lớp phủ thuật toán (arrival/VWAP/chấm khớp). */
   algo?: AlgoOverlay | null
+  /** Lệnh cho phép kéo sửa giá trên biểu đồ (Chi tiết lệnh). */
+  amendOrder?: ParentOrder
 }
 
-export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, compact, orderLines, algo }: PriceChartProps) {
+export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, compact, orderLines, algo, amendOrder }: PriceChartProps) {
   const scope = useSymbolScope()
   const symbol = symbolProp ?? scope.symbol ?? null
   const quote = useQuote(symbol)
-  const { rules } = useSymbolSession(symbol ?? '')
+  const { rules, session, phase } = useSymbolSession(symbol ?? '')
   const tradingDate = useMarketStore((state) => state.trading_date)
 
   const band: PriceBand | null = useMemo(
@@ -64,7 +68,15 @@ export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, c
 
   // Dựng lại dữ liệu khi dải giá vừa có hoặc sang ngày mới.
   const reloadKey = `${tradingDate}|${band ? `${band.ref}:${band.ceiling}:${band.floor}` : 'noband'}`
-  const { containerRef, crosshair, lastCandle } = usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey, orderLines, algo })
+  const { containerRef, candleSeriesRef, crosshair, lastCandle } = usePriceChart({
+    symbol,
+    timeframe,
+    buildInitial,
+    band,
+    reloadKey,
+    orderLines,
+    algo,
+  })
 
   // Chấm khớp của lệnh con gom theo nến; rê chuột vào nến nào thì xem các lần khớp trong nến đó.
   const execByBucket = useMemo(() => {
@@ -132,6 +144,19 @@ export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, c
           aria-label={summary}
           data-testid="price-chart-canvas"
         />
+        {amendOrder && orderLines && (
+          <OrderLineHandles
+            order={amendOrder}
+            lines={orderLines}
+            band={band}
+            rules={pack}
+            session={session}
+            phase={phase}
+            secType={secType}
+            candleSeriesRef={candleSeriesRef}
+            containerRef={containerRef}
+          />
+        )}
         {hoveredExecs.length > 0 && (
           <div
             className="bg-popover text-popover-foreground pointer-events-none absolute left-2 top-2 z-10 rounded-md border p-2 text-xs tabular-nums shadow-md"
