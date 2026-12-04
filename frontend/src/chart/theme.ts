@@ -63,3 +63,18 @@ export function bandLineColors(el: HTMLElement): { ref: string; ceiling: string;
     floor: readVar(el, 'price-floor'),
   }
 }
+
+/** Màu đường lệnh (mua/bán) và đường cảnh báo khi kéo ra ngoài biên. */
+export function orderLineColors(el: HTMLElement): { buy: string; sell: string; warning: string } {
+  return { buy: readVar(el, 'buy'), sell: readVar(el, 'sell'), warning: readVar(el, 'danger') }
+}
+
+/** Màu lớp phủ thuật toán: đường arrival, đường VWAP (không dùng màu giá vì không mang nghĩa tăng/giảm). */
+export function algoLineColors(el: HTMLElement): { arrival: string; vwap: string } {
+  return { arrival: readVar(el, 'chart-plan'), vwap: readVar(el, 'chart-actual') }
+}
+
+/** Màu chấm khớp của lệnh con theo chiều (tăng xanh/giảm đỏ, tự đổi theo bảng màu mù màu). */
+export function execMarkerColors(el: HTMLElement): { buy: string; sell: string } {
+  return { buy: readVar(el, 'price-up'), sell: readVar(el, 'price-down') }
+}

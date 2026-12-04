@@ -6,15 +6,28 @@ import {
   HistogramSeries,
   LineStyle,
   createChart,
+  createSeriesMarkers,
   type IChartApi,
   type IPriceLine,
   type ISeriesApi,
+  type ISeriesMarkersPluginApi,
+  type SeriesMarker,
+  type Time,
 } from 'lightweight-charts'
 import { useEffect, useRef, useState } from 'react'
 import { marketService } from '@/services/market.service'
 import type { MarketTrade } from '@/types'
+import type { AlgoOverlay } from './algoOverlay'
 import { foldTrade, type Candle, type Timeframe } from './candles'
-import { bandLineColors, candleColors, chartOptionsFromTokens } from './theme'
+import type { OrderLineSpec } from './orderLines'
+import {
+  algoLineColors,
+  bandLineColors,
+  candleColors,
+  chartOptionsFromTokens,
+  execMarkerColors,
+  orderLineColors,
+} from './theme'
 
 export interface PriceBand {
   ref: number
@@ -39,18 +52,25 @@ export interface UsePriceChartOptions {
   band?: PriceBand | null
   /** Đổi giá trị này để dựng lại dữ liệu nến (ví dụ khi quote/dải giá vừa có, hoặc sang ngày mới). */
   reloadKey?: unknown
+  /** Đường lệnh (giới hạn/điều kiện) của lệnh đang xem; nên memo hóa để không dựng lại mỗi render. */
+  orderLines?: OrderLineSpec[]
+  /** Lớp phủ thuật toán (arrival, VWAP, chấm khớp); nên memo hóa. */
+  algo?: AlgoOverlay | null
 }
 
 const volumeColor = (candle: Candle, colors: { volumeUp: string; volumeDown: string }) =>
   candle.close >= candle.open ? colors.volumeUp : colors.volumeDown
 
-export function usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey }: UsePriceChartOptions) {
+export function usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey, orderLines, algo }: UsePriceChartOptions) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const candlesRef = useRef<Candle[]>([])
   const bandLinesRef = useRef<IPriceLine[]>([])
+  const orderLinesRef = useRef<IPriceLine[]>([])
+  const algoLinesRef = useRef<IPriceLine[]>([])
+  const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const [crosshair, setCrosshair] = useState<CrosshairOHLC | null>(null)
   const [lastCandle, setLastCandle] = useState<Candle | null>(null)
 
@@ -150,6 +170,9 @@ export function usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey
       stopTrades()
       observer.disconnect()
       bandLinesRef.current = []
+      orderLinesRef.current = []
+      algoLinesRef.current = []
+      markersRef.current = null // plugin bị gỡ cùng chart; dựng lại ở lần tạo mới
       chart.remove()
       chartRef.current = null
       candleSeriesRef.current = null
@@ -177,6 +200,67 @@ export function usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ dựng lại khi giá trị dải đổi, không theo tham chiếu object.
   }, [band?.ref, band?.ceiling, band?.floor])
+
+  // Đường lệnh (giới hạn liền / điều kiện nét đứt), màu theo chiều.
+  useEffect(() => {
+    const series = candleSeriesRef.current
+    const container = containerRef.current
+    if (!series || !container) return
+    for (const line of orderLinesRef.current) series.removePriceLine(line)
+    orderLinesRef.current = (orderLines ?? []).map((spec) => {
+      const colors = orderLineColors(container)
+      return series.createPriceLine({
+        price: spec.price,
+        color: spec.side === 'BUY' ? colors.buy : colors.sell,
+        lineStyle: spec.kind === 'limit' ? LineStyle.Solid : LineStyle.Dashed,
+        lineWidth: 2,
+        title: spec.label,
+        axisLabelVisible: true,
+      })
+    })
+    return () => {
+      for (const line of orderLinesRef.current) series.removePriceLine(line)
+      orderLinesRef.current = []
+    }
+  }, [orderLines, symbol, timeframe, reloadKey])
+
+  // Lớp phủ thuật toán: đường arrival + VWAP và chấm khớp của lệnh con.
+  useEffect(() => {
+    const series = candleSeriesRef.current
+    const container = containerRef.current
+    if (!series || !container) return
+    for (const line of algoLinesRef.current) series.removePriceLine(line)
+    algoLinesRef.current = []
+    markersRef.current?.setMarkers([])
+    if (!algo) return
+
+    const lineColors = algoLineColors(container)
+    if (algo.arrivalPrice !== null) {
+      algoLinesRef.current.push(
+        series.createPriceLine({ price: algo.arrivalPrice, color: lineColors.arrival, lineStyle: LineStyle.Dashed, lineWidth: 1, title: 'Arrival', axisLabelVisible: true }),
+      )
+    }
+    if (algo.vwap !== null) {
+      algoLinesRef.current.push(
+        series.createPriceLine({ price: algo.vwap, color: lineColors.vwap, lineStyle: LineStyle.Solid, lineWidth: 1, title: 'VWAP TT', axisLabelVisible: true }),
+      )
+    }
+    const markerColors = execMarkerColors(container)
+    const markers: SeriesMarker<Time>[] = algo.markers.map((marker) => ({
+      time: marker.unix as Time,
+      position: marker.side === 'BUY' ? 'belowBar' : 'aboveBar',
+      color: marker.side === 'BUY' ? markerColors.buy : markerColors.sell,
+      shape: marker.side === 'BUY' ? 'arrowUp' : 'arrowDown',
+    }))
+    if (!markersRef.current) markersRef.current = createSeriesMarkers(series, markers)
+    else markersRef.current.setMarkers(markers)
+
+    return () => {
+      for (const line of algoLinesRef.current) series.removePriceLine(line)
+      algoLinesRef.current = []
+      markersRef.current?.setMarkers([])
+    }
+  }, [algo, symbol, timeframe, reloadKey])
 
   return { containerRef, chartRef, candleSeriesRef, volumeSeriesRef, candlesRef, crosshair, lastCandle }
 }

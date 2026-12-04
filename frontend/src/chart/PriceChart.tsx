@@ -11,8 +11,10 @@ import { sessionDates } from '@/rules/calendar'
 import { useSymbolSession } from '@/hooks/useSymbolSession'
 import { useMarketStore, useQuote } from '@/store/market.store'
 import { useSymbolScope } from '@/workspace/symbolScope'
-import { aggregateCandles, type Candle, type Timeframe, TIMEFRAME_LABELS, TIMEFRAMES } from './candles'
+import type { AlgoOverlay } from './algoOverlay'
+import { aggregateCandles, bucketStart, type Candle, type Timeframe, TIMEFRAME_LABELS, TIMEFRAMES } from './candles'
 import { generateHistoryCandles } from './history'
+import type { OrderLineSpec } from './orderLines'
 import { usePriceChart, type PriceBand } from './useChart'
 
 interface PriceChartProps {
@@ -22,9 +24,13 @@ interface PriceChartProps {
   onTimeframeChange: (timeframe: Timeframe) => void
   /** Thu gọn: ẩn thanh chọn khung (dùng trong thẻ nhỏ). */
   compact?: boolean
+  /** Đường lệnh của lệnh đang xem (Chi tiết lệnh). */
+  orderLines?: OrderLineSpec[]
+  /** Lớp phủ thuật toán (arrival/VWAP/chấm khớp). */
+  algo?: AlgoOverlay | null
 }
 
-export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, compact }: PriceChartProps) {
+export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, compact, orderLines, algo }: PriceChartProps) {
   const scope = useSymbolScope()
   const symbol = symbolProp ?? scope.symbol ?? null
   const quote = useQuote(symbol)
@@ -58,7 +64,20 @@ export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, c
 
   // Dựng lại dữ liệu khi dải giá vừa có hoặc sang ngày mới.
   const reloadKey = `${tradingDate}|${band ? `${band.ref}:${band.ceiling}:${band.floor}` : 'noband'}`
-  const { containerRef, crosshair, lastCandle } = usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey })
+  const { containerRef, crosshair, lastCandle } = usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey, orderLines, algo })
+
+  // Chấm khớp của lệnh con gom theo nến; rê chuột vào nến nào thì xem các lần khớp trong nến đó.
+  const execByBucket = useMemo(() => {
+    const map = new Map<number, AlgoOverlay['markers']>()
+    for (const marker of algo?.markers ?? []) {
+      const key = bucketStart(marker.unix, timeframe)
+      const list = map.get(key) ?? []
+      list.push(marker)
+      map.set(key, list)
+    }
+    return map
+  }, [algo, timeframe])
+  const hoveredExecs = crosshair ? (execByBucket.get(crosshair.time) ?? []) : []
 
   const summary = useMemo(() => {
     if (!symbol) return 'Chưa chọn mã'
@@ -104,14 +123,31 @@ export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, c
           )}
         </div>
       )}
-      <div
-        ref={containerRef}
-        className="min-h-0 flex-1"
-        style={{ minHeight: compact ? 180 : 288 }}
-        role="img"
-        aria-label={summary}
-        data-testid="price-chart-canvas"
-      />
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={containerRef}
+          className="h-full w-full"
+          style={{ minHeight: compact ? 180 : 288 }}
+          role="img"
+          aria-label={summary}
+          data-testid="price-chart-canvas"
+        />
+        {hoveredExecs.length > 0 && (
+          <div
+            className="bg-popover text-popover-foreground pointer-events-none absolute left-2 top-2 z-10 rounded-md border p-2 text-xs tabular-nums shadow-md"
+            data-testid="chart-exec-tooltip"
+          >
+            <div className="text-muted-foreground mb-1">Khớp của lệnh con</div>
+            <ul className="flex flex-col gap-0.5">
+              {hoveredExecs.map((exec) => (
+                <li key={exec.childId + exec.time}>
+                  {exec.childId}: {exec.side === 'BUY' ? 'Mua' : 'Bán'} {formatNumber(exec.qty)} @ {formatNumber(exec.price)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
