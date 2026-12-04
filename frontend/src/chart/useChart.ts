@@ -56,12 +56,14 @@ export interface UsePriceChartOptions {
   orderLines?: OrderLineSpec[]
   /** Lớp phủ thuật toán (arrival, VWAP, chấm khớp); nên memo hóa. */
   algo?: AlgoOverlay | null
+  /** Đường nháp đồng bộ từ phiếu lệnh (giá + chiều) — nét đứt, đổi khi sửa giá trong phiếu. */
+  draftLine?: { price: number; side: 'BUY' | 'SELL' } | null
 }
 
 const volumeColor = (candle: Candle, colors: { volumeUp: string; volumeDown: string }) =>
   candle.close >= candle.open ? colors.volumeUp : colors.volumeDown
 
-export function usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey, orderLines, algo }: UsePriceChartOptions) {
+export function usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey, orderLines, algo, draftLine }: UsePriceChartOptions) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
@@ -70,6 +72,7 @@ export function usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey
   const bandLinesRef = useRef<IPriceLine[]>([])
   const orderLinesRef = useRef<IPriceLine[]>([])
   const algoLinesRef = useRef<IPriceLine[]>([])
+  const draftLineRef = useRef<IPriceLine | null>(null)
   const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const [crosshair, setCrosshair] = useState<CrosshairOHLC | null>(null)
   const [lastCandle, setLastCandle] = useState<Candle | null>(null)
@@ -172,6 +175,7 @@ export function usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey
       bandLinesRef.current = []
       orderLinesRef.current = []
       algoLinesRef.current = []
+      draftLineRef.current = null
       markersRef.current = null // plugin bị gỡ cùng chart; dựng lại ở lần tạo mới
       chart.remove()
       chartRef.current = null
@@ -261,6 +265,34 @@ export function usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey
       markersRef.current?.setMarkers([])
     }
   }, [algo, symbol, timeframe, reloadKey])
+
+  // Đường nháp đồng bộ từ phiếu lệnh (nét đứt).
+  useEffect(() => {
+    const series = candleSeriesRef.current
+    const container = containerRef.current
+    if (!series || !container) return
+    if (draftLineRef.current) {
+      series.removePriceLine(draftLineRef.current)
+      draftLineRef.current = null
+    }
+    if (draftLine) {
+      const colors = orderLineColors(container)
+      draftLineRef.current = series.createPriceLine({
+        price: draftLine.price,
+        color: draftLine.side === 'BUY' ? colors.buy : colors.sell,
+        lineStyle: LineStyle.LargeDashed,
+        lineWidth: 1,
+        title: 'Nháp',
+        axisLabelVisible: true,
+      })
+    }
+    return () => {
+      if (draftLineRef.current) {
+        series.removePriceLine(draftLineRef.current)
+        draftLineRef.current = null
+      }
+    }
+  }, [draftLine, symbol, timeframe, reloadKey])
 
   return { containerRef, chartRef, candleSeriesRef, volumeSeriesRef, candlesRef, crosshair, lastCandle }
 }

@@ -22,6 +22,7 @@ export const SHORTCUTS: ReadonlyArray<Shortcut> = [
   { id: 'sell', keys: 's', label: 'S', description: 'Mở phiếu Bán (mã của panel đang chọn hoặc nhóm của nó)', group: 'Đặt lệnh', scope: 'workspace' },
   { id: 'blotter', keys: 'o', label: 'O', description: 'Tới panel Sổ lệnh (mở thêm nếu chưa có)', group: 'Panel', scope: 'workspace' },
   { id: 'depth', keys: 'd', label: 'D', description: 'Tới panel Sổ lệnh 3 mức (mở thêm nếu chưa có)', group: 'Panel', scope: 'workspace' },
+  { id: 'chart', keys: 'c', label: 'C', description: 'Tới panel Biểu đồ (mở thêm nếu chưa có)', group: 'Panel', scope: 'workspace' },
   { id: 'notifications', keys: 'n', label: 'N', description: 'Tới panel Thông báo (mở thêm nếu chưa có)', group: 'Panel', scope: 'workspace' },
   {
     id: 'focus-panel',

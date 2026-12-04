@@ -230,6 +230,15 @@ export function OrderTicket({ embedded = false, onDraftChange, sideRequest = nul
     if (target) setValue(target.name, pickedPrice.price, { shouldValidate: true, shouldDirty: true })
   }, [pickedPrice, initialPickNonce, getValues, setValue])
 
+  // Đồng bộ ngược sang biểu đồ cùng nhóm: giá nháp hiện tại của phiếu (giá giới hạn + chiều) → đường nháp trên biểu đồ.
+  const setDraft = scope.setDraft
+  const draftPrice = typeof values.limit_price === 'number' && values.limit_price > 0 ? values.limit_price : null
+  const draftSide = (values.side ?? 'BUY') as Side
+  useEffect(() => {
+    setDraft?.(draftPrice === null ? null : { price: draftPrice, side: draftSide })
+    return () => setDraft?.(null)
+  }, [draftPrice, draftSide, setDraft])
+
   // Các ô phụ thuộc nhau: đổi chiều, mã hay khối lượng có thể làm ô khác đúng hoặc sai.
   // Nên kiểm tra lại mọi ô đã nhập, nhưng không báo "vui lòng nhập" ở ô chưa đụng tới.
   const valuesKey = JSON.stringify(values)

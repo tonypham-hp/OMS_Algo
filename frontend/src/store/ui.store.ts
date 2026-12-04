@@ -39,6 +39,9 @@ interface UiState {
    */
   sideRequest: { side: 'BUY' | 'SELL'; nonce: number } | null
   requestSide: (side: 'BUY' | 'SELL') => void
+  /** Giá nháp hiện tại của phiếu lệnh (giá + chiều), để biểu đồ vẽ đường nháp theo (Đợt 11B). null: không có nháp. */
+  ticketDraft: { price: number; side: 'BUY' | 'SELL' } | null
+  setTicketDraft: (draft: { price: number; side: 'BUY' | 'SELL' } | null) => void
   /** Hộp tìm nhanh (Ctrl+K) đang mở. */
   paletteOpen: boolean
   setPaletteOpen: (open: boolean) => void
@@ -69,6 +72,8 @@ export const useUiStore = create<UiState>()((set, get) => ({
   pickPrice: (price) => set({ pickedPrice: { price, nonce: (get().pickedPrice?.nonce ?? 0) + 1 } }),
   sideRequest: null,
   requestSide: (side) => set({ sideRequest: { side, nonce: (get().sideRequest?.nonce ?? 0) + 1 } }),
+  ticketDraft: null,
+  setTicketDraft: (ticketDraft) => set({ ticketDraft }),
   sidebarCollapsed: readCollapsed(),
   toggleSidebar: () => {
     const sidebarCollapsed = !get().sidebarCollapsed

@@ -1,6 +1,7 @@
 // Biểu đồ nến + khối lượng cho một mã. Chọn khung thời gian, crosshair hiện OHLCV tiếng Việt, đường tham chiếu/trần/sàn,
 // đổi màu theo theme không tải lại, aria-label tóm tắt. Lệnh/thuật toán/kéo sửa là các lớp phủ thêm ở commit sau.
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useBoardActions } from '@/board/useBoardActions'
 import { EmptyState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { formatClock, formatNumber, formatPercent } from '@/lib/format'
@@ -14,6 +15,7 @@ import { useSymbolScope } from '@/workspace/symbolScope'
 import type { ParentOrder } from '@/types'
 import type { AlgoOverlay } from './algoOverlay'
 import { aggregateCandles, bucketStart, type Candle, type Timeframe, TIMEFRAME_LABELS, TIMEFRAMES } from './candles'
+import { roundDraftPrice } from './dragAmend'
 import { generateHistoryCandles } from './history'
 import { OrderLineHandles } from './OrderLineHandles'
 import type { OrderLineSpec } from './orderLines'
@@ -32,11 +34,14 @@ interface PriceChartProps {
   algo?: AlgoOverlay | null
   /** Lệnh cho phép kéo sửa giá trên biểu đồ (Chi tiết lệnh). */
   amendOrder?: ParentOrder
+  /** Cho phép chuột phải để đặt lệnh tại giá (điền phiếu, không gửi). */
+  enableTrade?: boolean
 }
 
-export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, compact, orderLines, algo, amendOrder }: PriceChartProps) {
+export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, compact, orderLines, algo, amendOrder, enableTrade }: PriceChartProps) {
   const scope = useSymbolScope()
   const symbol = symbolProp ?? scope.symbol ?? null
+  const boardActions = useBoardActions()
   const quote = useQuote(symbol)
   const { rules, session, phase } = useSymbolSession(symbol ?? '')
   const tradingDate = useMarketStore((state) => state.trading_date)
@@ -76,7 +81,26 @@ export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, c
     reloadKey,
     orderLines,
     algo,
+    draftLine: scope.draft ?? null,
   })
+
+  // Đặt lệnh từ biểu đồ: chuột phải tại một mức giá → menu Mua/Bán LO tại giá đó (điền phiếu, không gửi).
+  const [tradeMenu, setTradeMenu] = useState<{ x: number; y: number; price: number } | null>(null)
+  const openTradeMenu = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!enableTrade || !symbol) return
+    const series = candleSeriesRef.current
+    const container = containerRef.current
+    if (!series || !container) return
+    event.preventDefault()
+    const rect = container.getBoundingClientRect()
+    const raw = series.coordinateToPrice(event.clientY - rect.top)
+    if (raw === null) return
+    setTradeMenu({ x: event.clientX - rect.left, y: event.clientY - rect.top, price: roundDraftPrice(raw, secType, pack) })
+  }
+  const placeAt = (side: 'BUY' | 'SELL') => {
+    if (tradeMenu && symbol) boardActions.onPickPrice(symbol, tradeMenu.price, side)
+    setTradeMenu(null)
+  }
 
   // Chấm khớp của lệnh con gom theo nến; rê chuột vào nến nào thì xem các lần khớp trong nến đó.
   const execByBucket = useMemo(() => {
@@ -135,7 +159,7 @@ export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, c
           )}
         </div>
       )}
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1" onContextMenu={openTradeMenu}>
         <div
           ref={containerRef}
           className="h-full w-full"
@@ -144,6 +168,41 @@ export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, c
           aria-label={summary}
           data-testid="price-chart-canvas"
         />
+        {tradeMenu && symbol && (
+          <>
+            <button
+              type="button"
+              aria-label="Đóng menu đặt lệnh"
+              className="fixed inset-0 z-20 cursor-default"
+              onClick={() => setTradeMenu(null)}
+            />
+            <div
+              role="menu"
+              data-testid="chart-trade-menu"
+              className="bg-popover text-popover-foreground absolute z-30 flex flex-col rounded-md border p-1 text-sm shadow-md"
+              style={{ left: Math.min(tradeMenu.x, 220), top: tradeMenu.y }}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="hover:bg-accent rounded px-2 py-1 text-left"
+                style={{ color: 'var(--buy)' }}
+                onClick={() => placeAt('BUY')}
+              >
+                Mua LO tại {formatNumber(tradeMenu.price)}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="hover:bg-accent rounded px-2 py-1 text-left"
+                style={{ color: 'var(--sell)' }}
+                onClick={() => placeAt('SELL')}
+              >
+                Bán LO tại {formatNumber(tradeMenu.price)}
+              </button>
+            </div>
+          </>
+        )}
         {amendOrder && orderLines && (
           <OrderLineHandles
             order={amendOrder}

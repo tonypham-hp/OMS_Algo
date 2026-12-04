@@ -15,6 +15,7 @@ import { OrderDetailView } from '@/pages/OrderDetail/OrderDetailView'
 import { OrderTicket } from '@/pages/PlaceOrder/OrderTicket'
 import { PriceBoardTable } from '@/pages/PlaceOrder/PriceBoard'
 import { BoardPanel } from '@/board/BoardPanel'
+import { ChartPanel } from '@/chart/ChartPanel'
 import { DraftDialog } from '@/pages/Workspace/DraftDialog'
 import { PanelFrame } from '@/pages/Workspace/PanelFrame'
 import { selectQuote, useMarketStore } from '@/store/market.store'
@@ -40,9 +41,12 @@ export function PanelScope({ panelApi, params, children }: { panelApi: TicketHos
   const groupSymbol = useWorkspaceStore((state) => (linked ? state.groups[group].symbol : null))
   const groupOrder = useWorkspaceStore((state) => (linked ? state.groups[group].orderId : null))
   const groupPicked = useWorkspaceStore((state) => (linked ? state.groups[group].pickedPrice : null))
+  const groupDraft = useWorkspaceStore((state) => (linked ? state.groups[group].draft : null))
   const setGroupSymbol = useWorkspaceStore((state) => state.setGroupSymbol)
   const pickGroupPrice = useWorkspaceStore((state) => state.pickGroupPrice)
+  const setGroupDraft = useWorkspaceStore((state) => state.setGroupDraft)
   const [ownPicked, setOwnPicked] = useState<SymbolScope['pickedPrice']>(null)
+  const [ownDraft, setOwnDraft] = useState<SymbolScope['draft']>(null)
   const actions = useWorkspaceActions()
 
   const scope = useMemo<SymbolScope>(() => {
@@ -53,6 +57,8 @@ export function PanelScope({ panelApi, params, children }: { panelApi: TicketHos
         setSymbol: (symbol) => setGroupSymbol(group, symbol),
         pickedPrice: groupPicked,
         pickPrice: (price) => pickGroupPrice(group, price),
+        draft: groupDraft,
+        setDraft: (draft) => setGroupDraft(group, draft),
         orderId: groupOrder,
         openOrder,
       }
@@ -62,10 +68,12 @@ export function PanelScope({ panelApi, params, children }: { panelApi: TicketHos
       setSymbol: (symbol) => panelApi.updateParameters({ ...params, symbol }),
       pickedPrice: ownPicked,
       pickPrice: (price) => setOwnPicked((previous) => ({ price, nonce: (previous?.nonce ?? 0) + 1 })),
+      draft: ownDraft,
+      setDraft: setOwnDraft,
       orderId: params.orderId ?? null,
       openOrder,
     }
-  }, [actions, group, linked, groupSymbol, groupOrder, groupPicked, setGroupSymbol, pickGroupPrice, params, panelApi, ownPicked])
+  }, [actions, group, linked, groupSymbol, groupOrder, groupPicked, groupDraft, setGroupSymbol, pickGroupPrice, setGroupDraft, params, panelApi, ownPicked, ownDraft])
 
   return <SymbolScopeContext.Provider value={scope}>{children}</SymbolScopeContext.Provider>
 }
@@ -259,6 +267,8 @@ function PanelBody({ kind, panelApi, params }: { kind: PanelKind; panelApi: Dock
       return <PriceBoardTable />
     case 'board':
       return <BoardPanel />
+    case 'chart':
+      return <ChartPanel />
     case 'ticket':
       return <TicketBody panelApi={panelApi} params={params} />
     case 'depth':

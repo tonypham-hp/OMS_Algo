@@ -49,6 +49,7 @@ export function applyPreset(api: DockviewApi, preset: PresetId) {
     blotter.group.api.setSize({ height: 300 })
   } else {
     addWorkspacePanel(api, 'board', { referencePanel: watchlist, direction: 'within' }, { id: 'board-1', inactive: true })
+    addWorkspacePanel(api, 'chart', { referencePanel: watchlist, direction: 'within' }, { id: 'chart-1', inactive: true })
     const depth = addWorkspacePanel(api, 'depth', { referencePanel: watchlist, direction: 'right' }, { id: 'depth-1' })
     const ticket = addWorkspacePanel(api, 'ticket', { referencePanel: depth, direction: 'right' }, { id: 'ticket-1' })
     const blotter = addWorkspacePanel(api, 'blotter', { direction: 'below' }, { id: 'blotter-1' })
