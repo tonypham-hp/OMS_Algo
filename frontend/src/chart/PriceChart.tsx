@@ -1,0 +1,117 @@
+// Biểu đồ nến + khối lượng cho một mã. Chọn khung thời gian, crosshair hiện OHLCV tiếng Việt, đường tham chiếu/trần/sàn,
+// đổi màu theo theme không tải lại, aria-label tóm tắt. Lệnh/thuật toán/kéo sửa là các lớp phủ thêm ở commit sau.
+import { useCallback, useMemo } from 'react'
+import { EmptyState } from '@/components/states'
+import { Button } from '@/components/ui/button'
+import { formatClock, formatNumber, formatPercent } from '@/lib/format'
+import { defaultRules } from '@/rules/registry'
+import type { SecType } from '@/rules/types'
+import { marketService } from '@/services/market.service'
+import { sessionDates } from '@/rules/calendar'
+import { useSymbolSession } from '@/hooks/useSymbolSession'
+import { useMarketStore, useQuote } from '@/store/market.store'
+import { useSymbolScope } from '@/workspace/symbolScope'
+import { aggregateCandles, type Candle, type Timeframe, TIMEFRAME_LABELS, TIMEFRAMES } from './candles'
+import { generateHistoryCandles } from './history'
+import { usePriceChart, type PriceBand } from './useChart'
+
+interface PriceChartProps {
+  /** Mã cần vẽ; bỏ trống thì lấy theo nhóm liên kết (panel Bàn làm việc). */
+  symbol?: string
+  timeframe: Timeframe
+  onTimeframeChange: (timeframe: Timeframe) => void
+  /** Thu gọn: ẩn thanh chọn khung (dùng trong thẻ nhỏ). */
+  compact?: boolean
+}
+
+export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, compact }: PriceChartProps) {
+  const scope = useSymbolScope()
+  const symbol = symbolProp ?? scope.symbol ?? null
+  const quote = useQuote(symbol)
+  const { rules } = useSymbolSession(symbol ?? '')
+  const tradingDate = useMarketStore((state) => state.trading_date)
+
+  const band: PriceBand | null = useMemo(
+    () => (quote ? { ref: quote.ref_price, ceiling: quote.ceiling_price, floor: quote.floor_price } : null),
+    [quote],
+  )
+  const secType: SecType = (quote?.sec_type as SecType) ?? 'STOCK'
+  const pack = rules ?? defaultRules()
+
+  const buildInitial = useCallback(
+    (sym: string, tf: Timeframe): Candle[] => {
+      if (!tradingDate) return []
+      const history: Candle[] = []
+      if (band) {
+        // 5 phiên trước: nến mẫu seed cố định; phiên nay: tick đã ghi (nếu có).
+        const prior = sessionDates(tradingDate, 6).filter((date) => date < tradingDate)
+        for (const date of [...prior].reverse()) {
+          history.push(...generateHistoryCandles({ symbol: sym, date, rules: pack, secType, band }, tf))
+        }
+      }
+      const simNow = `${tradingDate}T${formatClock(useMarketStore.getState().sim_seconds)}`
+      const today = aggregateCandles(marketService.listTicks(sym, `${tradingDate}T00:00:00`, simNow), tf)
+      return history.concat(today)
+    },
+    [tradingDate, band, secType, pack],
+  )
+
+  // Dựng lại dữ liệu khi dải giá vừa có hoặc sang ngày mới.
+  const reloadKey = `${tradingDate}|${band ? `${band.ref}:${band.ceiling}:${band.floor}` : 'noband'}`
+  const { containerRef, crosshair, lastCandle } = usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey })
+
+  const summary = useMemo(() => {
+    if (!symbol) return 'Chưa chọn mã'
+    if (!lastCandle) return `Biểu đồ nến ${symbol}, khung ${TIMEFRAME_LABELS[timeframe]}, chưa có dữ liệu`
+    const change = band?.ref ? ((lastCandle.close - band.ref) / band.ref) * 100 : null
+    const changeText = change === null ? '' : `, thay đổi ${formatPercent(change)} so với tham chiếu`
+    return `Biểu đồ nến ${symbol}, khung ${TIMEFRAME_LABELS[timeframe]}, giá đóng gần nhất ${formatNumber(lastCandle.close)}${changeText}`
+  }, [symbol, lastCandle, band?.ref, timeframe])
+
+  if (!symbol) {
+    return <EmptyState title="Chưa chọn mã" description="Chọn một mã để xem biểu đồ nến." />
+  }
+
+  const shown = crosshair ?? lastCandle
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2" data-demo-id="price-chart" data-testid="price-chart">
+      {!compact && (
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex gap-1" role="group" aria-label="Khung thời gian">
+            {TIMEFRAMES.map((tf) => (
+              <Button
+                key={tf}
+                type="button"
+                size="sm"
+                variant={tf === timeframe ? 'default' : 'outline'}
+                aria-pressed={tf === timeframe}
+                onClick={() => onTimeframeChange(tf)}
+              >
+                {TIMEFRAME_LABELS[tf]}
+              </Button>
+            ))}
+          </div>
+          {shown && (
+            <dl className="text-muted-foreground flex flex-wrap gap-x-3 text-xs tabular-nums" data-testid="chart-ohlc">
+              <span><span className="mr-1">Mở</span><span className="text-foreground">{formatNumber(shown.open)}</span></span>
+              <span><span className="mr-1">Cao</span><span className="text-foreground">{formatNumber(shown.high)}</span></span>
+              <span><span className="mr-1">Thấp</span><span className="text-foreground">{formatNumber(shown.low)}</span></span>
+              <span><span className="mr-1">Đóng</span><span className="text-foreground">{formatNumber(shown.close)}</span></span>
+              {'volume' in shown && shown.volume !== null && (
+                <span><span className="mr-1">KL</span><span className="text-foreground">{formatNumber(shown.volume ?? 0)}</span></span>
+              )}
+            </dl>
+          )}
+        </div>
+      )}
+      <div
+        ref={containerRef}
+        className="min-h-0 flex-1"
+        style={{ minHeight: compact ? 180 : 288 }}
+        role="img"
+        aria-label={summary}
+        data-testid="price-chart-canvas"
+      />
+    </div>
+  )
+}
