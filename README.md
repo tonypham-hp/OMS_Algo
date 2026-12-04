@@ -10,7 +10,7 @@ VWAP, POV, HUNT). OMS tự chia thành lệnh con, gửi xuống Core, theo dõi
 
 ![Trung tâm lệnh, 1440×900](docs/screenshots/v0.1.0/02-trung-tam.png)
 
-## Tính năng
+## Tính năng    
 
 - **Giới thiệu và đăng nhập** (`/`, `/login`): một màn hai cột. Bên trái giới thiệu sản phẩm, bên phải chọn tài khoản
   demo. Đã đăng nhập thì vào thẳng Trung tâm lệnh.
