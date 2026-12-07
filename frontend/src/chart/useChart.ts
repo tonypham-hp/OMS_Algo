@@ -88,6 +88,9 @@ export function usePriceChart({ symbol, timeframe, buildInitial, band, reloadKey
     if (!container || !symbol) return
 
     const chart = createChart(container, chartOptionsFromTokens(container, timeframe))
+    // Apache-2.0 §4(d): logo link has no text — add aria-label so console.spec passes accessible-name check.
+    container.querySelector<HTMLAnchorElement>('a[href*="tradingview.com"]')
+      ?.setAttribute('aria-label', 'TradingView Lightweight Charts')
     const colors = candleColors(container)
     const candleSeries = chart.addSeries(CandlestickSeries, {
       upColor: colors.up,
