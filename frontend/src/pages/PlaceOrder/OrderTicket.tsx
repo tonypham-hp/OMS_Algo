@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Controller, useForm, useWatch, type Resolver } from 'react-hook-form'
 import { useSearchParams } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
@@ -231,13 +231,17 @@ export function OrderTicket({ embedded = false, onDraftChange, sideRequest = nul
   }, [pickedPrice, initialPickNonce, getValues, setValue])
 
   // Đồng bộ ngược sang biểu đồ cùng nhóm: giá nháp hiện tại của phiếu (giá giới hạn + chiều) → đường nháp trên biểu đồ.
-  const setDraft = scope.setDraft
+  // setDraft đi qua ref để effect chỉ chạy khi GIÁ/CHIỀU đổi, không chạy lại khi tham chiếu hàm đổi (tránh vòng lặp cập nhật).
+  const setDraftRef = useRef(scope.setDraft)
+  useEffect(() => {
+    setDraftRef.current = scope.setDraft
+  })
   const draftPrice = typeof values.limit_price === 'number' && values.limit_price > 0 ? values.limit_price : null
   const draftSide = (values.side ?? 'BUY') as Side
   useEffect(() => {
-    setDraft?.(draftPrice === null ? null : { price: draftPrice, side: draftSide })
-    return () => setDraft?.(null)
-  }, [draftPrice, draftSide, setDraft])
+    setDraftRef.current?.(draftPrice === null ? null : { price: draftPrice, side: draftSide })
+  }, [draftPrice, draftSide])
+  useEffect(() => () => setDraftRef.current?.(null), [])
 
   // Các ô phụ thuộc nhau: đổi chiều, mã hay khối lượng có thể làm ô khác đúng hoặc sai.
   // Nên kiểm tra lại mọi ô đã nhập, nhưng không báo "vui lòng nhập" ở ô chưa đụng tới.
