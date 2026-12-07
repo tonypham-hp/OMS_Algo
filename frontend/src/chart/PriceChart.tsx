@@ -129,7 +129,12 @@ export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, c
 
   const shown = crosshair ?? lastCandle
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2" data-demo-id="price-chart" data-testid="price-chart">
+    <div
+      className="flex h-full min-h-0 flex-col gap-2"
+      data-demo-id="price-chart"
+      data-testid="price-chart"
+      data-exec-marker-count={algo?.markers.length ?? 0}
+    >
       {!compact && (
         <div className="flex items-center justify-between gap-2">
           <div className="flex gap-1" role="group" aria-label="Khung thời gian">
