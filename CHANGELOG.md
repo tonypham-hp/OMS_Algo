@@ -4,6 +4,32 @@ Ghi các thay đổi đáng chú ý của frontend OMS Algo theo từng đợt p
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
 Bản 0.x là bản demo chạy với dữ liệu giả lập, chưa có backend.
 
+## [0.5.1] – 2026-12-04 · Đợt 11B: Biểu đồ nến và lệnh trên biểu đồ
+
+Thêm `lightweight-charts` 5.3.0 (Apache-2.0, TradingView Lightweight Charts™; ghi công bắt buộc — xem `NOTICE`,
+trang Giới thiệu và logo trên biểu đồ). Không viết lại engine. Chi tiết: frontend-spec mục 26, licenses.md,
+backend-gaps mục 17.
+
+### Thêm
+- **Biểu đồ nến OHLCV** cho một mã: khung 1 phút / 5 phút / 15 phút / 1 ngày, cột khối lượng, đường tham chiếu/trần/sàn,
+  crosshair hiện OHLCV tiếng Việt, đổi màu theo theme (kể cả cửa sổ tách) không tải lại.
+  - nến gộp từ tick khớp (hàm thuần); 5 phiên gần nhất sinh seed cố định, bỏ nghỉ trưa và ngoài phiên;
+  - nến đang hình thành cập nhật bằng `series.update()` từ tick trực tiếp, không qua props React.
+- **Lệnh trên biểu đồ:** đường lệnh LO chờ (nhãn "Mua/Bán KL @ giá"), lệnh điều kiện nét đứt tại giá kích hoạt.
+- **Lớp phủ thuật toán** (lệnh cha đang xem): đường arrival, đường VWAP thị trường, chấm khớp từng lệnh con (màu theo
+  chiều, rê chuột xem mã/KL/giá), dùng đúng `getExecQuality` (Đợt 2), không tính lại.
+- **Kéo đường giá để sửa lệnh:** kéo chuột hoặc mũi tên lên/xuống (mỗi lần 1 bước giá) đổi giá lệnh LO; thả/Enter mở
+  hộp Sửa lệnh (chỉ sửa giá, cảnh báo mất ưu tiên, vẫn phải xác nhận); ngoài biên đổi màu cảnh báo và bị chặn kèm lý
+  do; Esc hủy. Luật không cho sửa (ATO/ATC, mã hạn chế trong cửa sổ khóa, đã khớp hết) thì không kéo được.
+- **Đặt lệnh từ biểu đồ:** chuột phải tại một mức giá → "Mua/Bán LO tại …" điền phiếu (bám bước giá), không gửi trực
+  tiếp. Đồng bộ hai chiều: sửa giá trong phiếu thì đường nháp trên biểu đồ di chuyển.
+- **Panel "Biểu đồ"** trong Bàn làm việc (phím C, bố cục Chuyên nghiệp); thêm biểu đồ vào màn Chi tiết lệnh.
+- **Bàn phím, trình đọc màn hình:** biểu đồ có tóm tắt (mã, khung, giá đóng gần nhất, thay đổi); đường lệnh chọn bằng
+  Tab, dịch bằng mũi tên; mọi thao tác kéo có cách tương đương bằng phiếu lệnh.
+
+### Phụ thuộc
+- `lightweight-charts` 5.3.0 (Apache-2.0), kéo theo `fancy-canvas` 2.1.0 (MIT). Ghim đúng phiên bản.
+
 ## [0.5.0] – 2026-11-30 · Đợt 11A: Bảng giá
 
 Thêm `ag-grid-community` + `ag-grid-react` 36.3.0 (MIT, chỉ module Community; không dùng bản Enterprise). Không viết lại

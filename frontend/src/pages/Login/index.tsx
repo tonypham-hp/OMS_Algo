@@ -97,7 +97,21 @@ export default function Login() {
             </li>
           ))}
         </ul>
-        <p className="text-muted-foreground mt-auto text-xs">Bản demo · dữ liệu mô phỏng</p>
+        <div className="text-muted-foreground mt-auto flex flex-col gap-1 text-xs">
+          <p>Bản demo · dữ liệu mô phỏng</p>
+          <p>
+            Biểu đồ bằng{' '}
+            <a
+              href="https://www.tradingview.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2"
+              data-testid="tradingview-attribution"
+            >
+              TradingView Lightweight Charts™
+            </a>
+          </p>
+        </div>
       </section>
 
       <section className="flex items-center justify-center p-8">

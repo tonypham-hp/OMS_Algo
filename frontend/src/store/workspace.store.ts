@@ -10,6 +10,8 @@ export interface GroupState {
   orderId: string | null
   /** Giá vừa bấm trên sổ lệnh 3 mức của nhóm (phiếu lệnh cùng nhóm điền vào ô giá). */
   pickedPrice: { price: number; nonce: number } | null
+  /** Giá nháp của phiếu lệnh trong nhóm (giá + chiều), để biểu đồ cùng nhóm vẽ đường nháp (Đợt 11B). */
+  draft: { price: number; side: 'BUY' | 'SELL' } | null
 }
 
 interface WorkspaceState {
@@ -17,6 +19,8 @@ interface WorkspaceState {
   setGroupSymbol: (group: GroupId, symbol: string) => void
   setGroupOrder: (group: GroupId, orderId: string | null) => void
   pickGroupPrice: (group: GroupId, price: number) => void
+  /** Phiếu lệnh của nhóm cập nhật giá nháp; biểu đồ cùng nhóm vẽ đường nháp theo. */
+  setGroupDraft: (group: GroupId, draft: { price: number; side: 'BUY' | 'SELL' } | null) => void
   /**
    * Yêu cầu Phiếu lệnh (phím B/S): đặt chiều Mua/Bán. Chỉ mở phiếu, không bao giờ gửi lệnh.
    * `nonce` tăng mỗi lần để bấm B hai lần vẫn được xử lý.
@@ -36,10 +40,9 @@ interface WorkspaceState {
 const DEFAULT_SYMBOLS: Record<GroupId, string> = { '1': 'FPT', '2': 'HPG', '3': 'VCB', '4': 'SSI' }
 
 export const initialGroups = (): Record<GroupId, GroupState> =>
-  Object.fromEntries(LINK_GROUPS.map((group) => [group, { symbol: DEFAULT_SYMBOLS[group], orderId: null, pickedPrice: null }])) as Record<
-    GroupId,
-    GroupState
-  >
+  Object.fromEntries(
+    LINK_GROUPS.map((group) => [group, { symbol: DEFAULT_SYMBOLS[group], orderId: null, pickedPrice: null, draft: null }]),
+  ) as Record<GroupId, GroupState>
 
 /**
  * Trạng thái dùng chung của các nhóm liên kết trên Bàn làm việc. Panel đọc bằng selector hẹp theo nhóm của nó
@@ -64,6 +67,12 @@ export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
     set((state) => {
       const previous = state.groups[group].pickedPrice
       return { groups: { ...state.groups, [group]: { ...state.groups[group], pickedPrice: { price, nonce: (previous?.nonce ?? 0) + 1 } } } }
+    }),
+  setGroupDraft: (group, draft) =>
+    set((state) => {
+      const current = state.groups[group].draft
+      if (current === draft || (current && draft && current.price === draft.price && current.side === draft.side)) return state
+      return { groups: { ...state.groups, [group]: { ...state.groups[group], draft } } }
     }),
   loadGroups: (groups) =>
     set(() => {

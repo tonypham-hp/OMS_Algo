@@ -16,6 +16,7 @@ import { OrderProgressChart } from './OrderProgressChart'
 import { ExecQualityCard } from './ExecQualityCard'
 import { HuntSweepPanel } from './HuntSweepPanel'
 import { OrderBookCard } from './OrderBookCard'
+import { OrderChartCard } from './OrderChartCard'
 import { OrderSummary } from './OrderSummary'
 import { ExplainCard } from '@/explain/ExplainCard'
 import { TermExampleContext } from '@/components/termContext'
@@ -117,6 +118,7 @@ export function OrderDetailView({ id, embedded = false }: OrderDetailViewProps) 
                 <OrderBookCard symbol={order.data.symbol} />
               </div>
             )}
+            <OrderChartCard order={order.data} detail={detail.data} />
             <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
               <Card className="min-w-0">
                 <CardHeader>

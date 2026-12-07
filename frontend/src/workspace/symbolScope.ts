@@ -19,6 +19,10 @@ export interface SymbolScope {
   openOrder?: (orderId: string) => void
   /** Lệnh đang xem của nhóm (panel Chi tiết lệnh). */
   orderId?: string | null
+  /** Giá nháp của phiếu lệnh (giá + chiều), để biểu đồ cùng ngữ cảnh vẽ đường nháp (Đợt 11B). */
+  draft?: { price: number; side: 'BUY' | 'SELL' } | null
+  /** Phiếu lệnh cập nhật giá nháp. */
+  setDraft?: (draft: { price: number; side: 'BUY' | 'SELL' } | null) => void
 }
 
 export const SymbolScopeContext = createContext<SymbolScope | null>(null)
@@ -31,5 +35,7 @@ export function useSymbolScope(): SymbolScope {
   const setSymbol = useUiStore((state) => state.setSelectedSymbol)
   const pickedPrice = useUiStore((state) => state.pickedPrice)
   const pickPrice = useUiStore((state) => state.pickPrice)
-  return scoped ?? { symbol, setSymbol, pickedPrice, pickPrice }
+  const draft = useUiStore((state) => state.ticketDraft)
+  const setDraft = useUiStore((state) => state.setTicketDraft)
+  return scoped ?? { symbol, setSymbol, pickedPrice, pickPrice, draft, setDraft }
 }

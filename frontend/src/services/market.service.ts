@@ -1,4 +1,4 @@
-import { resetDemoDay } from '@/mocks/runtime'
+import { marketTape, resetDemoDay } from '@/mocks/runtime'
 import { marketSimulator } from '@/mocks/simulator'
 import type { MarketState, MarketTrade, SimSpeed } from '@/types'
 
@@ -15,6 +15,11 @@ export const marketService = {
   },
   /** Tick khớp toàn thị trường sau mỗi nhịp (đủ từng lần, không gộp). */
   subscribeTrades: (listener: (trades: MarketTrade[]) => void) => marketSimulator.onTrades(listener),
+  /**
+   * Tick khớp đã ghi của một mã trong khoảng [from, to] (cả hai đầu, 'YYYY-MM-DDTHH:mm:ss').
+   * Dùng dựng nến phần phiên đã trôi qua. Backend sau này đổi sang REST/WebSocket, component không phải sửa.
+   */
+  listTicks: (symbol: string, from: string, to: string): MarketTrade[] => marketTape.list(symbol, from, to),
   setSpeed: (speed: SimSpeed) => marketSimulator.setSpeed(speed),
   resetDay: () => resetDemoDay(),
   nextDay: () => marketSimulator.nextDay(),

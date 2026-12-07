@@ -18,6 +18,7 @@ export function useWorkspaceHotkeyBindings(apiRef: RefObject<DockviewApi | null>
   useHotkeys('s', () => apiRef.current && openTicket(apiRef.current, 'SELL'), options)
   useHotkeys('o', () => apiRef.current && showPanel(apiRef.current, 'blotter'), options)
   useHotkeys('d', () => apiRef.current && showPanel(apiRef.current, 'depth'), options)
+  useHotkeys('c', () => apiRef.current && showPanel(apiRef.current, 'chart'), options)
   useHotkeys('n', () => apiRef.current && showPanel(apiRef.current, 'notifications'), options)
   useHotkeys(
     'alt+1, alt+2, alt+3, alt+4, alt+5, alt+6, alt+7, alt+8, alt+9',

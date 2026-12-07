@@ -156,9 +156,9 @@ test.describe('Bàn làm việc (/ban-lam-viec)', () => {
 
   test('duyệt hết panel chỉ bằng bàn phím: Alt+1…n, Tab vào bảng, mũi tên, Enter', async ({ page }) => {
     await openWorkspace(page)
-    // Mọi panel kể cả panel đang ẩn sau tab khác (Thuật toán đang chạy sau tab Sổ lệnh, Bảng giá sau tab Danh mục).
+    // Mọi panel kể cả panel đang ẩn sau tab khác (Thuật toán đang chạy sau tab Sổ lệnh; Bảng giá, Biểu đồ sau tab Danh mục).
     const visible = await page.locator('[data-ws-tab]').count()
-    expect(visible).toBe(8)
+    expect(visible).toBe(9)
     const focusedPanel = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.closest('[data-ws-panel]')?.getAttribute('data-ws-panel'))
     const seen = new Set<string>()
     let previous: string | null | undefined = null

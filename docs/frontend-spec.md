@@ -1025,3 +1025,57 @@ VN30 cũ ở màn Đặt lệnh và panel Danh mục theo dõi. Dựng trên **A
   NN mua/bán chỉ để hiển thị, không đổi room.
 - Benchmark: `npm run perf:board` (2.000 mã giả × 10 cập nhật/giây, 60 giây, `PerformanceObserver('longtask')`);
   số đo ở `docs/quality-report.md` mục 6.
+
+## 26. Biểu đồ nến và lệnh trên biểu đồ (Đợt 11B)
+
+Biểu đồ OHLCV dựng trên **lightweight-charts 5.3.0** (Apache-2.0, TradingView Lightweight Charts™).
+Ghi công bắt buộc (Apache-2.0 §4(d)): file `NOTICE` ở gốc repo, liên kết trên trang đăng nhập
+(`data-testid="tradingview-attribution"`), và `attributionLogo: true` trên biểu đồ (logo TradingView góc dưới phải).
+
+### Nến và lịch sử
+
+- **Gộp tick**: hàm thuần `aggregateCandles(trades, timeframe)` → `Candle[]`; `foldTrade(last, trade, timeframe)`
+  cập nhật nến cuối mà không tạo mảng mới. Các khung: `1m | 5m | 15m | 1D`. Bỏ giờ nghỉ trưa và ngoài phiên
+  (`sessionSpans`).
+- **Lịch sử 5 phiên**: `generateHistoryCandles` sinh tick seed cố định (FNV-1a qua `seedFor(symbol, date)` + LCG);
+  phiên hôm nay: tick từ `marketService.listTicks` + tick trực tiếp.
+- **Cập nhật trực tiếp**: đăng ký `marketService.subscribeTrades` ngoài React → `series.update()`, không qua props.
+
+### Màu và theme
+
+`chartOptionsFromTokens(el, timeframe)` đọc các CSS token đã phân giải qua `getComputedStyle(el)` (canvas không
+đọc được `var()`). MutationObserver theo dõi `data-theme` / `data-palette` trên `<html>` của đúng document
+(popout-safe) → áp lại options mà không tải lại dữ liệu.
+
+### Lớp phủ OMS
+
+- **Đường lệnh**: `orderPriceLines(order, parameters[])` tạo `OrderLineSpec[]`; limit LO nét liền + sửa được nếu
+  còn phần chờ; điều kiện/TP/SL nét đứt.
+- **Lớp phủ thuật toán**: `buildAlgoOverlay({order, children, executions, snapshot, market, now})` — dùng đúng
+  `getExecQuality` / `getMarketWindow` (Đợt 2), không tính lại; chấm màu theo chiều lệnh con; hover hiện tooltip
+  mã/KL/giá.
+
+### Kéo sửa giá
+
+`OrderLineHandles.tsx` là lớp phủ DOM tuyệt đối trên canvas. Mỗi đường sửa được có một phần tử
+`role="slider" aria-valuenow={price} aria-orientation="vertical"` có thể focus:
+- Kéo chuột / mũi tên ↑↓ (1 bước giá) → `roundDraftPrice` → cập nhật `aria-valuenow`.
+- Thả / Enter → `commit(price)`: kiểm `bandBlockReason` (chặn nếu ngoài biên), mở `EditOrderDialog` với `initialLimitPrice`.
+- Esc → hủy draft, giá về gốc.
+- `canAmendByDrag` kiểm `getAllowedActions` (trạng thái, phiên, luật KRX); chặn toàn bộ kéo nếu không được sửa.
+
+### Đặt lệnh từ biểu đồ
+
+Chuột phải trên canvas → menu "Mua/Bán LO tại N" → `boardActions.onPickPrice(symbol, price, side)` điền phiếu
+(không gửi). Đồng bộ ngược: giá giới hạn trong phiếu → `scope.setDraft({price, side})` → đường nháp trên biểu đồ.
+Dùng ref pattern để tránh vòng lặp cập nhật vô tận khi `setDraft` bị tính lại.
+
+### Workspace
+
+Panel `PanelKind = 'chart'` đăng ký ở `panelTypes.ts`; bố cục Chuyên nghiệp có tab Biểu đồ (phím C). Biểu đồ còn
+nhúng trong `OrderChartCard` ở màn Chi tiết lệnh.
+
+### A11y
+
+`<figure>` + `<figcaption class="sr-only">` tóm tắt biểu đồ (mã, khung, giá đóng, % thay đổi). Tay nắm đường lệnh
+Tab tới được; dịch bằng mũi tên; 0 vi phạm axe trong vùng `[data-testid="price-chart"]`.

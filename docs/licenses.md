@@ -4,6 +4,27 @@ Ghi giấy phép của các gói được thêm vào frontend từ Đợt 9. Gó
 React Query, Zustand, Recharts, zod, MSW, Playwright, Vitest…) đều là MIT hoặc Apache-2.0, xem `frontend/package.json`.
 Mỗi gói mới đều được kiểm giấy phép từ tarball trên npm **trước khi cài**, và cài đúng phiên bản đã kiểm (không dùng `^`).
 
+## Đợt 11B – Biểu đồ nến (v0.5.1)
+
+| Gói | Phiên bản | Giấy phép | Loại | Ghi chú |
+|---|---|---|---|---|
+| `lightweight-charts` | 5.3.0 | Apache-2.0 | dependency | Biểu đồ nến OHLCV và lệnh trên biểu đồ (TradingView Lightweight Charts™) |
+| `fancy-canvas` | 2.1.0 | MIT | kéo theo | Phụ thuộc duy nhất của `lightweight-charts` |
+
+Đã đọc `LICENSE` trong tarball npm của `lightweight-charts@5.3.0`: "Apache License, Version 2.0 … Copyright 2023
+TradingView, Inc." Tarball **không kèm** tệp `NOTICE`; nội dung ghi công lấy từ tệp `NOTICE` của kho mã TradingView.
+
+**Ghi công bắt buộc** (theo giấy phép, README của gói mục "License" và Apache-2.0 §4(d)): phải ghi TradingView là
+đơn vị tạo sản phẩm, kèm liên kết tới <https://www.tradingview.com/>. App đáp ứng ở ba chỗ:
+- tệp `NOTICE` ở gốc kho mã (sao lại "attribution notice" của TradingView);
+- liên kết <https://www.tradingview.com/> trên trang Giới thiệu (`src/pages/Login/index.tsx`);
+- tùy chọn `layout.attributionLogo` bật trên mọi biểu đồ (`src/chart/theme.ts`), hiện logo dẫn tới TradingView
+  ngay trên biểu đồ.
+
+Test `src/chart/license.test.ts` kiểm phiên bản khóa đúng (không `^`); `e2e/chart-trading.spec.ts` kiểm tệp `NOTICE`
+tồn tại, có liên kết TradingView, và liên kết TradingView hiện trên trang Giới thiệu. Lightweight Charts™ **không có
+bản trả phí**, không cần key, không watermark riêng.
+
 ## Đợt 11A – Bảng giá (v0.5.0)
 
 | Gói | Phiên bản | Giấy phép | Loại | Ghi chú |
