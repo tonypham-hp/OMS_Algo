@@ -144,6 +144,9 @@ export function OrderLineHandles({
             role="slider"
             tabIndex={0}
             aria-label={`Kéo sửa giá ${line.side === 'BUY' ? 'mua' : 'bán'} ${order.symbol}`}
+            aria-orientation="vertical"
+            aria-valuemin={band?.floor ?? 0}
+            aria-valuemax={band?.ceiling ?? price * 2}
             aria-valuenow={price}
             aria-valuetext={`${formatNumber(price)} đồng`}
             aria-disabled={!amend.allowed}

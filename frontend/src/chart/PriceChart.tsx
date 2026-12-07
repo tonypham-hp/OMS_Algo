@@ -147,7 +147,7 @@ export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, c
             ))}
           </div>
           {shown && (
-            <dl className="text-muted-foreground flex flex-wrap gap-x-3 text-xs tabular-nums" data-testid="chart-ohlc">
+            <div className="text-muted-foreground flex flex-wrap gap-x-3 text-xs tabular-nums" data-testid="chart-ohlc">
               <span><span className="mr-1">Mở</span><span className="text-foreground">{formatNumber(shown.open)}</span></span>
               <span><span className="mr-1">Cao</span><span className="text-foreground">{formatNumber(shown.high)}</span></span>
               <span><span className="mr-1">Thấp</span><span className="text-foreground">{formatNumber(shown.low)}</span></span>
@@ -155,17 +155,18 @@ export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, c
               {'volume' in shown && shown.volume !== null && (
                 <span><span className="mr-1">KL</span><span className="text-foreground">{formatNumber(shown.volume ?? 0)}</span></span>
               )}
-            </dl>
+            </div>
           )}
         </div>
       )}
-      <div className="relative min-h-0 flex-1" onContextMenu={openTradeMenu}>
+      <figure className="relative m-0 min-h-0 flex-1" onContextMenu={openTradeMenu}>
+        {/* Tóm tắt cho trình đọc màn hình: tên biểu đồ (figure có figcaption là mẫu a11y chuẩn, không xung đột với
+            liên kết ghi công mà lightweight-charts chèn vào vùng vẽ như role="img" sẽ gây). */}
+        <figcaption className="sr-only">{summary}</figcaption>
         <div
           ref={containerRef}
           className="h-full w-full"
           style={{ minHeight: compact ? 180 : 288 }}
-          role="img"
-          aria-label={summary}
           data-testid="price-chart-canvas"
         />
         {tradeMenu && symbol && (
@@ -231,7 +232,7 @@ export function PriceChart({ symbol: symbolProp, timeframe, onTimeframeChange, c
             </ul>
           </div>
         )}
-      </div>
+      </figure>
     </div>
   )
 }
