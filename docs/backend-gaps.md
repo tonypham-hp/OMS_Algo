@@ -377,3 +377,30 @@ polling); frontend đã có lớp gộp tick theo khung hình (`src/market/tickB
 - Sau đó: **delta theo mã**, chỉ trường đổi, kèm `seq` tăng dần theo mã để phát hiện mất gói; mất gói thì xin lại ảnh chụp.
 - Sự kiện khớp gửi riêng, **không gộp** (frontend xếp hàng đủ).
 - Đăng ký theo trang/tab đang xem để giảm tải. Frontend chịu được 2.000 mã × 10 cập nhật/giây (benchmark, quality-report mục 6).
+
+## 17. Biểu đồ nến: dữ liệu tick lịch sử và luồng realtime (Đợt 11B)
+
+Frontend hiện dùng dữ liệu tick giả lập hoàn toàn (`marketTape`, giữ 5 phiên × ≈8.000 tick). Khi kết nối backend
+thực, cần các endpoint sau:
+
+### REST / snapshot
+
+| Endpoint | Mô tả |
+|---|---|
+| `GET /market/ticks?symbol=&from=&to=` | Tick khớp lịch sử trong khoảng thời gian (phân trang hoặc cursor). |
+| `GET /market/candles?symbol=&tf=&from=&to=` | OHLCV đã gộp sẵn theo khung (tùy chọn, giảm tải client). |
+
+Phản hồi gợi ý: `[{time:'YYYY-MM-DDTHH:mm:ss', price, qty}]` cho tick; `[{time, open, high, low, close, volume}]`
+cho nến (Unix seconds cho trục biểu đồ).
+
+### WebSocket / realtime
+
+Frontend đăng ký `marketService.subscribeTrades(symbol, cb)` nhận `MarketTrade{symbol, time, price, qty}` mỗi khi
+có tick mới. Backend cần đẩy tick khớp ngay sau khi core xác nhận khớp — cùng luồng thị trường (không gộp
+với quote update) để frontend gộp vào nến đang hình thành bằng `series.update()`.
+
+**Yêu cầu kỹ thuật:**
+- Độ trễ tick realtime ≤ 500 ms (xem cùng khung hình với bảng giá).
+- Lịch sử tick cần đủ **5 phiên giao dịch liền trước** để frontend vẽ nến lịch sử seeded.
+- Phân biệt tick đơn lẻ vs tick gộp (ATO/ATC): frontend cần `qty` riêng lẻ để tính VWAP đúng.
+- Thời gian tick là giờ sàn (UTC+7), định dạng ISO 8601 `YYYY-MM-DDTHH:mm:ss`.

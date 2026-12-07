@@ -1,7 +1,7 @@
 {
   "name": "frontend",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,6 +21,7 @@
     "screenshots:dot10a": "playwright test e2e/screenshots-dot10a.spec.ts --project=desktop-1440",
     "screenshots:dot10b": "playwright test e2e/screenshots-dot10b.spec.ts --project=desktop-1440",
     "screenshots:dot11a": "playwright test e2e/screenshots-dot11a.spec.ts --project=desktop-1440",
+    "screenshots:dot11b": "playwright test e2e/screenshots-dot11b.spec.ts --project=desktop-1440",
     "perf:workspace": "node scripts/perf-workspace.mjs",
     "perf:board": "node scripts/perf-board.mjs"
   },

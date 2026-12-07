@@ -107,6 +107,11 @@ VWAP, POV, HUNT). OMS tự chia thành lệnh con, gửi xuống Core, theo dõi
     - đặt cửa sổ lên màn hình khác (Chrome/Edge);
     - phiếu lệnh mini luôn nổi trên cùng (Document Picture-in-Picture);
     - đóng hết khi đăng xuất, khóa khi Demo.
+- **Biểu đồ nến và lệnh trên biểu đồ** (Đợt 11B, [frontend-spec mục 26](docs/frontend-spec.md)): lightweight-charts 5.3.0
+  (Apache-2.0, TradingView Lightweight Charts™; ghi công: file `NOTICE`, trang đăng nhập, logo trên biểu đồ).
+  - OHLCV 1m/5m/15m/1D; nến lịch sử 5 phiên seed cố định; đổi theme không tải lại; panel Biểu đồ trong Bàn làm việc (phím C).
+  - Đường lệnh LO chờ; lớp phủ arrival/VWAP/chấm khớp (dùng `getExecQuality`); drag-to-amend với kiểm biên + xác nhận;
+    chuột phải đặt lệnh từ biểu đồ (điền phiếu, không gửi); đồng bộ hai chiều giá/đường nháp.
 - **Bảng giá** (`/bang-gia`, Đợt 11A, [frontend-spec mục 25](docs/frontend-spec.md)): bảng giá chứng khoán VN trên AG Grid
   Community (MIT).
   - Nhóm cột Mã | Giá tham chiếu | Bên mua 3 mức | Khớp lệnh | Bên bán 3 mức | Khác (Tổng KL, Cao, Thấp, TB, NN mua/bán, room).
