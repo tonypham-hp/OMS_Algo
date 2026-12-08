@@ -4,6 +4,26 @@ Ghi các thay đổi đáng chú ý của frontend OMS Algo theo từng đợt p
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
 Bản 0.x là bản demo chạy với dữ liệu giả lập, chưa có backend.
 
+## [0.6.0-dev] – 2026-12-08 · Đợt 12.1: Mô hình điều kiện dùng chung
+
+Tạo `src/conditions/` – lớp điều kiện dùng chung cho Stop, Stop Limit, Take Profit, Trailing Stop,
+OCO, Bracket, Hunt và tính năng tương lai (cảnh báo giá, rổ lệnh). Không thêm thư viện.
+Chi tiết: frontend-spec mục Data Model → Mô hình Điều kiện dùng chung.
+
+### Thêm
+- **`src/conditions/types.ts`**: `ConditionKind` (PRICE, PRICE_CHANGE_PCT, VOLUME, TIME_WINDOW, TRAILING),
+  `ConditionGroup` (tối đa 5 điều kiện AND, `fired` one-shot lock), `ConditionSnapshot`, `EvalResult`.
+- **`src/conditions/evaluate.ts`**: hàm thuần `evaluateSingle` và `evaluateGroup`; session guard
+  (`CONTINUOUS | PERIODIC | PERIODIC_LOCK`); TIME_WINDOW dùng `parseTimeToSeconds` từ `src/rules/session`.
+- **`src/conditions/adapter.ts`**: `checkOrderCondition` ánh xạ `OrderCondition` → `ConditionGroup`,
+  giữ đúng hành vi `isConditionHit` cho tất cả loại lệnh điều kiện hiện có.
+- **`src/conditions/evaluate.test.ts`**: 22 test bảng Vitest – biên GTE/LTE, AND, TIME_WINDOW,
+  one-shot, session gate, OCO (fired).
+
+### Sửa
+- **`src/mocks/engine.ts`**: `checkConditions` gọi `checkOrderCondition` qua adapter;
+  `isConditionHit` giữ nguyên export (backward compat). Mọi test cũ vẫn đạt.
+
 ## [0.5.1] – 2026-12-04 · Đợt 11B: Biểu đồ nến và lệnh trên biểu đồ
 
 Thêm `lightweight-charts` 5.3.0 (Apache-2.0, TradingView Lightweight Charts™; ghi công bắt buộc — xem `NOTICE`,

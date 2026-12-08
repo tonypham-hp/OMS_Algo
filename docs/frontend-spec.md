@@ -123,6 +123,23 @@ Lệnh PAUSED_SYSTEM do giá ngoài biên độ (reason_code = PRICE_OUT_OF_BAND
 - **StrategyParameter**: parameter_code, parameter_value, data_type
 - **OrderCondition**: condition_id, parent_order_id, condition_type, trigger_price,
   oco_group_id, status (ACTIVE|TRIGGERED|CANCELLED), triggered_at
+
+#### Mô hình Điều kiện dùng chung (`src/conditions/`) – Đợt 12.1
+
+Lớp dùng chung cho mọi loại lệnh điều kiện và tính năng tương lai (cảnh báo giá, rổ lệnh):
+
+- **`ConditionKind`**: `PRICE | PRICE_CHANGE_PCT | VOLUME | TIME_WINDOW | TRAILING`
+- **`ConditionOperator`**: `GTE | LTE | GT | LT | EQ`
+- **`ConditionAction`**: `NOTIFY | START_ALGO | SEND_ORDER | SEND_BASKET`
+- **`Condition`**: `{ id, kind, symbol, operator, value, validFrom?, validTo? }` – một điều kiện đơn
+- **`ConditionGroup`**: tối đa 5 `Condition` nối bằng AND; `fired: boolean` – khóa một lần sau khi kích hoạt
+- **`ConditionSnapshot`**: `{ symbol, lastPrice, prevClose, volume, secondsOfDay }` – snapshot thị trường tối giản
+- **`EvalResult`**: `{ met: boolean, detail: ConditionDetail[] }`
+- **`evaluateGroup(group, snap, rules)`** (hàm thuần): kiểm session guard (`CONTINUOUS | PERIODIC | PERIODIC_LOCK`),
+  one-shot lock, AND tất cả conditions
+- **Adapter** (`src/conditions/adapter.ts`): ánh xạ `OrderCondition` (ERD) → `ConditionGroup`; engine dùng qua
+  `checkOrderCondition(cond, side, snap, rules)`
+
 - **ChildOrder**: child_order_id, parent_order_id, cycle_no, side, order_type (LO|MTL|ATO|ATC),
   price, quantity, filled_qty, status, client_order_id, idempotency_key, core_order_id,
   created_at, sent_at
