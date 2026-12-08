@@ -62,6 +62,8 @@ import {
 } from '@/utils/orderActions'
 import { getTwapTarget, getVwapTarget } from '@/utils/schedule'
 import { countLevelsInLimit, planHuntSweep } from '@/utils/huntSweep'
+import { checkOrderCondition } from '@/conditions/adapter'
+import type { ConditionSnapshot } from '@/conditions/types'
 import { isForeignAccount } from './data'
 import { type BookSide, getBookLevels, oppositeBookSide } from './depth'
 
@@ -277,7 +279,10 @@ function isAwaitingCore(child: ChildOrder) {
   return child.status === 'SENDING' || child.status === 'UNKNOWN'
 }
 
-/** Điều kiện đã chạm giá chưa. Với Bracket, `side` là chiều của lệnh thoát. */
+/**
+ * Điều kiện đã chạm giá chưa. Với Bracket, `side` là chiều của lệnh thoát.
+ * Export giữ nguyên cho test cũ; nội bộ dùng checkOrderCondition qua adapter.
+ */
 export function isConditionHit(conditionType: string, side: Side, lastPrice: number, triggerPrice: number) {
   const hitsWhenRising = conditionType === 'STOP' || conditionType === 'TRAILING_STOP' ? side === 'BUY' : side === 'SELL'
   return hitsWhenRising ? lastPrice >= triggerPrice : lastPrice <= triggerPrice
@@ -1152,10 +1157,18 @@ export function createOrderEngine(options: EngineOptions = {}) {
     // Mã hạn chế không có phiên liên tục: giá chỉ đổi lúc khớp lượt định kỳ, nên điều kiện xét cả trong lượt.
     const conditionSession = sessionOf(parent.symbol)
     if (conditionSession !== 'CONTINUOUS' && conditionSession !== 'PERIODIC' && conditionSession !== 'PERIODIC_LOCK') return
+    const quote = getQuote(parent.symbol)
+    const { rules } = rulesForQuote(quote)
+    const snap: ConditionSnapshot = {
+      symbol: parent.symbol,
+      lastPrice: last,
+      prevClose: quote?.ref_price ?? last,
+      volume: quote?.total_volume ?? 0,
+      secondsOfDay: market?.sim_seconds ?? 0,
+    }
     for (const condition of conditions) {
       if (condition.parent_order_id !== parent.parent_order_id || condition.status !== 'ACTIVE') continue
-      if (condition.trigger_price === null) continue
-      if (isConditionHit(condition.condition_type, side, last, condition.trigger_price)) {
+      if (checkOrderCondition(condition, side, snap, rules)) {
         triggerCondition(parent, condition)
         return
       }
