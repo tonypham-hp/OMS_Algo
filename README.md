@@ -4,9 +4,9 @@ Hệ thống quản lý lệnh nâng cao (Advanced Order Management System) cho 
 Khách hàng và dealer đặt lệnh thuật toán (Stop, Stop Limit, Take Profit, Trailing Stop, OCO, Bracket, Iceberg, TWAP,
 VWAP, POV, HUNT). OMS tự chia thành lệnh con, gửi xuống Core, theo dõi khớp, xử lý lỗi và đối soát.
 
-> **Trạng thái:** bản demo frontend **v0.4.1** ([CHANGELOG](CHANGELOG.md)): 12 màn hình, Bàn làm việc dock được và tách cửa sổ, 4 theme, Chế độ Demo, kiểm thử Vitest và
-> Playwright ([báo cáo chất lượng](docs/quality-report.md)). Chạy độc lập bằng dữ liệu giả lập (MSW và bộ giả lập thị
-> trường trong trình duyệt), có ghi chú "Dữ liệu demo" trên header. Backend (FastAPI) và simulators chưa có code.
+> **Trạng thái:** bản demo frontend **v0.6.1-dev** ([CHANGELOG](CHANGELOG.md)): Đợt 12.2 – Trình soạn điều kiện & Cảnh báo giá.
+> Chip condition editor, trang `/canh-bao`, quick-create alert từ Bảng giá, đường kẻ ngang trên biểu đồ,
+> thông báo chuông khi alert fire. Chạy độc lập bằng dữ liệu giả lập (MSW), có ghi chú "Dữ liệu demo" trên header. Backend chưa có code.
 
 ![Trung tâm lệnh, 1440×900](docs/screenshots/v0.1.0/02-trung-tam.png)
 
