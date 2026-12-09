@@ -22,6 +22,7 @@ const Glossary = lazy(() => import('@/pages/Glossary'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const Workspace = lazy(() => import('@/pages/Workspace'))
 const PriceBoard = lazy(() => import('@/pages/PriceBoard'))
+const Alerts = lazy(() => import('@/pages/Alerts'))
 const Forbidden = lazy(() => import('@/pages/Forbidden'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
@@ -61,6 +62,7 @@ export const routes: RouteObject[] = [
               // Bảng giá (Đợt 11A): bảng giá chứng khoán đầy đủ cột; bấm giá để điền phiếu lệnh.
               { path: '/bang-gia', element: page(PriceBoard) },
               { path: '/mau-chien-luoc', element: page(StrategyTemplates) },
+              { path: '/canh-bao', element: page(Alerts) },
             ],
           },
           {

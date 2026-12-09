@@ -141,6 +141,7 @@ export type NotificationType =
   | 'CHILD_UNKNOWN'
   | 'CHILD_RECOVERED'
   | 'DUPLICATE_FILL_IGNORED'
+  | 'PRICE_ALERT'
 
 export interface Notification {
   notification_type: NotificationType
