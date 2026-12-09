@@ -151,7 +151,21 @@ Lớp dùng chung cho mọi loại lệnh điều kiện và tính năng tương
   (CREATE, MODIFY, PAUSE, RESUME, CANCEL, TRIGGER, CHILD_CREATE, CHILD_SEND, FILL, REJECT,
   RECOVERY, DECISION, CHILD_UNKNOWN), user_id, channel, old_value, new_value, event_time
 - **Notification**: notification_type (PARENT_ACTIVATED, CONDITION_TRIGGERED, CHILD_REJECTED,
-  PARENT_PAUSED, PARENT_COMPLETED, PARENT_CANCELLED, PARENT_EXPIRED), sent_at
+  PARENT_PAUSED, PARENT_COMPLETED, PARENT_CANCELLED, PARENT_EXPIRED, PRICE_ALERT), sent_at
+
+#### Trình soạn điều kiện & Cảnh báo giá (`src/conditions/`) – Đợt 12.2
+
+- **`PriceAlert`** (`alertStore.ts`): `{ id, symbol|null, watchlistId|null, group, description, enabled, createdAt, firedAt }`.
+  `symbol` và `watchlistId` loại trừ nhau: alert per-symbol hoặc per-watchlist.
+- **`useAlertStore`** (Zustand, localStorage): `add/update/remove/toggle/markFired` theo username.
+- **`describeCondition/describeGroup`** (`alertDescribe.ts`): sinh mô tả tiếng Việt, pure function.
+- **`checkAlert/checkAlerts/alertsForSymbol`** (`alertEngine.ts`): evaluate alert với `ConditionSnapshot`;
+  tái dùng `evaluateGroup` với session guard và one-shot lock.
+- **`useAlertRunner`** (`hooks/`): hook chạy ở AppLayout, kiểm tra mỗi tick, `markFired` + push `PRICE_ALERT` vào notification store.
+- **`/canh-bao`** (`pages/Alerts/`): danh sách alert, bật/tắt, xóa.
+- **`ConditionChipEditor`** (`conditions/ui/`): thêm/xóa tối đa 5 chip AND; PRICE snap tick size (`roundToTick`).
+- **`CreateAlertDialog`** (`conditions/ui/`): dialog quick-create từ Bảng giá (nút "Cảnh báo" trên toolbar).
+- **Chart alert lines** (`chart/useChart.ts`): prop `alertLines` vẽ đường nét đứt amber cho mỗi alert đang bật.
 
 ## 7. Luật giao dịch theo KRX (Đợt 8A)
 

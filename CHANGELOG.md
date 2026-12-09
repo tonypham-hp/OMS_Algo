@@ -4,6 +4,28 @@ Ghi các thay đổi đáng chú ý của frontend OMS Algo theo từng đợt p
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
 Bản 0.x là bản demo chạy với dữ liệu giả lập, chưa có backend.
 
+## [0.6.1-dev] – 2026-12-09 · Đợt 12.2: Trình soạn điều kiện & Cảnh báo giá
+
+Thêm chip condition editor, trang cảnh báo giá `/canh-bao`, quick-create từ Bảng giá,
+đường kẻ ngang trên biểu đồ, thông báo chuông khi alert kích hoạt. Không thêm thư viện.
+
+### Thêm
+- **`src/conditions/alertDescribe.ts`**: sinh mô tả tiếng Việt cho điều kiện/nhóm điều kiện (pure function).
+- **`src/conditions/alertStore.ts`**: Zustand store lưu danh sách `PriceAlert` theo tài khoản (localStorage).
+- **`src/conditions/alertEngine.ts`**: `checkAlert/checkAlerts/alertsForSymbol` — pure evaluation, tích hợp `evaluateGroup`.
+- **`src/conditions/ui/ConditionChipEditor.tsx`**: chip editor tối đa 5 điều kiện AND, snap tick size cho PRICE.
+- **`src/conditions/ui/CreateAlertDialog.tsx`**: dialog quick-create cảnh báo từ Bảng giá / biểu đồ.
+- **`src/hooks/useAlertRunner.ts`**: hook chạy alert engine sau mỗi tick thị trường; đẩy thông báo chuông khi fire.
+- **`src/pages/Alerts/index.tsx`** (`/canh-bao`): trang danh sách cảnh báo — bật/tắt, xóa.
+- **`src/chart/theme.ts`**: `alertLineColor` — màu amber cho đường cảnh báo.
+- **`src/chart/useChart.ts`**: prop `alertLines` — đường nét đứt trên biểu đồ cho mỗi cảnh báo đang hoạt động.
+- **`src/types/event.ts`**: `NotificationType` thêm `'PRICE_ALERT'`.
+
+### Tests
+- `alertDescribe.test.ts`: 13 cases mô tả tiếng Việt cho tất cả `ConditionKind`.
+- `alertEngine.test.ts`: 9 cases — fire/không fire đúng symbol, watchlist, session gate, one-shot.
+- `e2e/canh-bao.spec.ts`: 1 Playwright test — tạo alert từ Bảng giá → xác nhận lưu tại `/canh-bao`.
+
 ## [0.6.0-dev] – 2026-12-08 · Đợt 12.1: Mô hình điều kiện dùng chung
 
 Tạo `src/conditions/` – lớp điều kiện dùng chung cho Stop, Stop Limit, Take Profit, Trailing Stop,

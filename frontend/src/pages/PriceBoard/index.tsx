@@ -1,4 +1,4 @@
-import { PanelRightClose, PanelRightOpen } from 'lucide-react'
+import { Bell, PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { filterBoardSymbols, type BoardTab } from '@/board/boardFilter'
@@ -20,6 +20,7 @@ import { useAppearanceStore } from '@/store/appearance.store'
 import { useAuthStore } from '@/store/auth.store'
 import { selectQuote, useMarketStore } from '@/store/market.store'
 import { getDisplayPrice } from '@/utils/hose'
+import { CreateAlertDialog } from '@/conditions/ui/CreateAlertDialog'
 
 /** Sổ lệnh 3 mức trong hộp (Enter trên dòng): bấm một mức thì điền phiếu, cùng quy tắc bấm giá của bảng. */
 function BookDialog({
@@ -118,6 +119,7 @@ export default function PriceBoardPage() {
   }, [])
   const actions = useBoardActions({ showTicket, showBook })
   const toggleWatch = useCallback((symbol: string) => setWatching((current) => (current === symbol ? null : symbol)), [])
+  const [alertSymbol, setAlertSymbol] = useState<string | null>(null)
 
   const rowInfo = useMemo(
     () =>
@@ -168,6 +170,12 @@ export default function PriceBoardPage() {
           <WatchAnnouncer symbol={actions.selectedSymbol} watching={watching} onToggle={() => toggleWatch(actions.selectedSymbol)} />
           <BoardUnitMenu />
           <ColumnSettingsDialog state={columns ?? defaultColumnState()} onChange={changeColumns} onReset={() => changeColumns(null)} />
+          {actions.selectedSymbol && (
+            <Button variant="outline" size="sm" onClick={() => setAlertSymbol(actions.selectedSymbol)}>
+              <Bell aria-hidden className="mr-1 h-4 w-4" />
+              Cảnh báo
+            </Button>
+          )}
           <Button variant="outline" size="sm" aria-expanded={ticketOpen} aria-controls="board-ticket" onClick={() => setTicketOpen((open) => !open)}>
             {ticketOpen ? <PanelRightClose aria-hidden /> : <PanelRightOpen aria-hidden />}
             Phiếu lệnh
@@ -227,6 +235,12 @@ export default function PriceBoardPage() {
         Phím: mũi tên, Home/End, PageUp/PageDown; B/S mở phiếu Mua/Bán; Enter mở Sổ lệnh 3 mức; W theo dõi mã.
       </p>
       <BookDialog symbol={bookSymbol} returnFocus={bookReturn} onClose={() => setBookSymbol(null)} onPick={pickFromBook} />
+      <CreateAlertDialog
+        open={alertSymbol !== null}
+        onOpenChange={(open) => { if (!open) setAlertSymbol(null) }}
+        symbol={alertSymbol ?? ''}
+        refPrice={alertSymbol ? selectQuote(useMarketStore.getState(), alertSymbol)?.ref_price : undefined}
+      />
     </div>
   )
 }
