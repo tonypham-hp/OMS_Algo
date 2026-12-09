@@ -74,6 +74,11 @@ export function algoLineColors(el: HTMLElement): { arrival: string; vwap: string
   return { arrival: readVar(el, 'chart-plan'), vwap: readVar(el, 'chart-actual') }
 }
 
+/** Màu đường cảnh báo giá: nét đứt màu vàng/amber trung tính (không gắn chiều mua/bán). */
+export function alertLineColor(el: HTMLElement): string {
+  return readVar(el, 'price-ref')
+}
+
 /** Màu chấm khớp của lệnh con theo chiều (tăng xanh/giảm đỏ, tự đổi theo bảng màu mù màu). */
 export function execMarkerColors(el: HTMLElement): { buy: string; sell: string } {
   return { buy: readVar(el, 'price-up'), sell: readVar(el, 'price-down') }
