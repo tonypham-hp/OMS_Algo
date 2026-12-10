@@ -2,10 +2,14 @@ import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
 import type { OrderEvent } from '@/types'
 import {
+  addNotification,
+  clearAllNotifications,
   EMPTY_FEED,
   markAllRead,
   markRead,
   mergeNotifications,
+  removeNotification,
+  type AppNotification,
   type NotificationFeed,
 } from '@/utils/notifications'
 
@@ -41,8 +45,12 @@ interface NotificationState {
   /** Mỗi tài khoản một danh sách riêng: đổi tài khoản không thấy thông báo của người trước. */
   feeds: Record<string, NotificationFeed>
   sync: (username: string, events: OrderEvent[]) => void
+  /** Thêm một thông báo tạo ngoài OrderEvent (ví dụ PRICE_ALERT). */
+  push: (username: string, notif: AppNotification) => void
   markRead: (username: string, id: string) => void
   markAllRead: (username: string) => void
+  remove: (username: string, id: string) => void
+  clearAll: (username: string) => void
 }
 
 export const useNotificationStore = create<NotificationState>()(
@@ -64,6 +72,22 @@ export const useNotificationStore = create<NotificationState>()(
         set((state) => {
           const current = state.feeds[username] ?? EMPTY_FEED
           return { feeds: { ...state.feeds, [username]: { ...current, items: markAllRead(current.items) } } }
+        }),
+      push: (username, notif) =>
+        set((state) => {
+          const current = state.feeds[username] ?? EMPTY_FEED
+          const next = addNotification(current, notif)
+          return next === current ? state : { feeds: { ...state.feeds, [username]: next } }
+        }),
+      remove: (username, id) =>
+        set((state) => {
+          const current = state.feeds[username] ?? EMPTY_FEED
+          return { feeds: { ...state.feeds, [username]: { ...current, items: removeNotification(current.items, id) } } }
+        }),
+      clearAll: (username) =>
+        set((state) => {
+          const current = state.feeds[username] ?? EMPTY_FEED
+          return { feeds: { ...state.feeds, [username]: { ...current, items: clearAllNotifications(current.items) } } }
         }),
     }),
     { name: 'oms-notifications', storage: createJSONStorage(() => safeStorage), partialize: (state) => ({ feeds: state.feeds }) },
