@@ -13,12 +13,17 @@ import { rulesForQuote } from '@/utils/hose'
 import { selectAlerts, useAlertStore } from '@/conditions/alertStore'
 import { alertsForSymbol, checkAlerts } from '@/conditions/alertEngine'
 import type { ConditionSnapshot } from '@/conditions/types'
+import type { PriceAlert } from '@/conditions/alertStore'
+
+// Stable selector khi chưa đăng nhập — tránh React infinite loop từ inline () => [].
+const NO_ALERTS: PriceAlert[] = []
+const selectNoAlerts = (): PriceAlert[] => NO_ALERTS
 
 export function useAlertRunner() {
   const username = useAuthStore((state) => state.user?.username)
   const quotes = useMarketStore((state) => state.quotes)
   const simSeconds = useMarketStore((state) => state.sim_seconds)
-  const alerts = useAlertStore(username ? selectAlerts(username) : () => [])
+  const alerts = useAlertStore(username ? selectAlerts(username) : selectNoAlerts)
   const markFired = useAlertStore((state) => state.markFired)
   const push = useNotificationStore((state) => state.push)
 
