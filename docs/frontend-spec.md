@@ -153,6 +153,20 @@ Lớp dùng chung cho mọi loại lệnh điều kiện và tính năng tương
 - **Notification**: notification_type (PARENT_ACTIVATED, CONDITION_TRIGGERED, CHILD_REJECTED,
   PARENT_PAUSED, PARENT_COMPLETED, PARENT_CANCELLED, PARENT_EXPIRED, PRICE_ALERT), sent_at
 
+#### Trung tâm thông báo gộp – Đợt 12.3
+
+Gộp tất cả loại thông báo vào một panel gắn vào chuông. Không thêm thư viện.
+
+- **`NotificationKind`** (`utils/notifications.ts`): `'order' | 'condition' | 'alert' | 'system'` —
+  nhóm hiển thị cho filter tab.
+- **`KIND_MAP`**: ánh xạ `NotificationType` → `NotificationKind` (ví dụ `PRICE_ALERT` → `'alert'`).
+- **`addNotification`**: thêm vào đầu, cắt khi vượt `NOTIFICATION_LIMIT = 200` (FIFO).
+- **`removeNotification`**, **`clearAllNotifications`**: xóa từng mục và xóa tất cả theo username.
+- **`useNotificationStore`** (Zustand, `oms-notifications`): `push`, `remove`, `clearAll` actions.
+- **`NotificationBell`** (`components/layout/`): dropdown — tab lọc, badge unread, xóa từng mục, xóa tất cả,
+  điều hướng đúng context khi click: `PRICE_ALERT` → `/canh-bao`; có `parent_order_id` → `/so-lenh/:id`; khác → `/trung-tam`.
+- **`useAlertRunner`** wired vào **`AppLayout`**: alert engine chạy live trên mỗi tick thị trường.
+
 #### Trình soạn điều kiện & Cảnh báo giá (`src/conditions/`) – Đợt 12.2
 
 - **`PriceAlert`** (`alertStore.ts`): `{ id, symbol|null, watchlistId|null, group, description, enabled, createdAt, firedAt }`.

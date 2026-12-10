@@ -104,6 +104,8 @@ export const useAlertStore = create<AlertState>()(
   )
 )
 
-/** Lấy cảnh báo của một user, trả mảng rỗng nếu chưa có. */
+const NO_ALERTS: PriceAlert[] = []
+
+/** Lấy cảnh báo của một user, trả mảng rỗng ổn định nếu chưa có (stable ref để tránh vòng lặp React). */
 export const selectAlerts = (username: string) => (state: AlertState): PriceAlert[] =>
-  state.alertsByUser[username] ?? []
+  state.alertsByUser[username] ?? NO_ALERTS

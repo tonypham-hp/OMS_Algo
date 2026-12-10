@@ -12,6 +12,7 @@ import { NARROW_SCREEN_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useMarketStream } from '@/hooks/useMarketStream'
 import { ShortcutSheet } from '@/hotkeys/ShortcutSheet'
 import { TourOverlay } from '@/tour/TourOverlay'
+import { useAlertRunner } from '@/hooks/useAlertRunner'
 import { useNotificationSync } from '@/hooks/useNotificationSync'
 import { useAuthStore } from '@/store/auth.store'
 import { useDemoStore } from '@/store/demo.store'
@@ -28,6 +29,7 @@ const DEMO_BOTTOM_SPACE = 240
 export function AppLayout() {
   useMarketStream()
   useNotificationSync()
+  useAlertRunner()
   usePaletteHotkey()
   // Đợt 10B: đăng xuất hoặc bắt đầu Demo thì đóng mọi cửa sổ tách, phiếu mini.
   useEffect(

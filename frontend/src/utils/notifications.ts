@@ -13,7 +13,36 @@ export interface AppNotification {
 }
 
 /** Giữ tối đa chừng này thông báo mới nhất cho mỗi người dùng. */
-export const NOTIFICATION_LIMIT = 50
+export const NOTIFICATION_LIMIT = 200
+
+/** Phân loại thông báo thành 4 nhóm để lọc trên UI. */
+export type NotificationKind = 'order' | 'condition' | 'alert' | 'system'
+
+const KIND_MAP: Partial<Record<NotificationType, NotificationKind>> = {
+  PARENT_ACTIVATED: 'order',
+  PARENT_COMPLETED: 'order',
+  PARENT_CANCELLED: 'order',
+  PARENT_EXPIRED: 'order',
+  PARENT_PAUSED: 'order',
+  PARENT_RESUMED: 'order',
+  CONDITION_TRIGGERED: 'condition',
+  CHILD_REJECTED: 'condition',
+  CHILD_UNKNOWN: 'system',
+  CHILD_RECOVERED: 'system',
+  DUPLICATE_FILL_IGNORED: 'system',
+  PRICE_ALERT: 'alert',
+}
+
+/** Nhóm loại một thông báo. */
+export function notificationKind(type: NotificationType): NotificationKind {
+  return KIND_MAP[type] ?? 'system'
+}
+
+/** Lọc danh sách theo nhóm loại; kind=undefined trả toàn bộ. */
+export function filterByKind(items: AppNotification[], kind: NotificationKind | undefined): AppNotification[] {
+  if (!kind) return items
+  return items.filter((item) => notificationKind(item.notification_type) === kind)
+}
 
 const CONDITION_LABELS: Record<string, string> = {
   STOP: 'Stop',
@@ -128,4 +157,27 @@ export function markRead(items: AppNotification[], id: string): AppNotification[
 
 export function markAllRead(items: AppNotification[]): AppNotification[] {
   return items.map((item) => (item.read ? item : { ...item, read: true }))
+}
+
+/** Xóa một thông báo khỏi danh sách. */
+export function removeNotification(items: AppNotification[], id: string): AppNotification[] {
+  return items.filter((item) => item.id !== id)
+}
+
+/** Xóa toàn bộ thông báo. */
+export function clearAllNotifications(_items: AppNotification[]): AppNotification[] {
+  return []
+}
+
+/**
+ * Thêm một thông báo tạo ngoài OrderEvent (ví dụ PRICE_ALERT) vào feed.
+ * Dùng thay cho setFeeds trực tiếp để đảm bảo cấu trúc feed đúng.
+ */
+export function addNotification(feed: NotificationFeed, notif: AppNotification, limit = NOTIFICATION_LIMIT): NotificationFeed {
+  // Tránh trùng id
+  if (feed.items.some((item) => item.id === notif.id)) return feed
+  return {
+    items: [notif, ...feed.items].slice(0, limit),
+    seen: feed.seen,
+  }
 }

@@ -4,6 +4,28 @@ Ghi các thay đổi đáng chú ý của frontend OMS Algo theo từng đợt p
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
 Bản 0.x là bản demo chạy với dữ liệu giả lập, chưa có backend.
 
+## [0.6.2-dev] – 2026-12-10 · Đợt 12.3: Trung tâm thông báo gộp
+
+Gộp tất cả loại thông báo (đơn hàng, điều kiện, cảnh báo giá, hệ thống) vào một trung tâm
+thông báo gắn vào chuông. Hỗ trợ lọc theo loại, đánh dấu đã đọc, xóa từng mục và xóa tất cả,
+giới hạn 200 mục theo FIFO. Không thêm thư viện.
+
+### Thêm
+- **`src/utils/notifications.ts`**: `NotificationKind`, `KIND_MAP`, `notificationKind`, `filterByKind`,
+  `removeNotification`, `clearAllNotifications`, `addNotification`, `NOTIFICATION_LIMIT=200`.
+- **`src/store/notification.store.ts`**: thêm `push`, `remove`, `clearAll` actions; persist key `oms-notifications`.
+- **`src/components/layout/NotificationBell.tsx`**: rewrite — tab lọc theo loại, xóa từng mục, xóa tất cả,
+  điều hướng đúng context khi click (alert → `/canh-bao`, order → `/so-lenh/:id`, khác → `/trung-tam`).
+
+### Sửa
+- **`src/components/AppLayout.tsx`**: gọi `useAlertRunner()` để alert engine hoạt động trong app.
+- **`src/hooks/useAlertRunner.ts`**: thay inline `() => []` bằng selector ổn định, tránh React infinite loop.
+- **`src/conditions/alertStore.ts`**: `selectAlerts` trả `NO_ALERTS` ổn định thay vì `?? []`.
+
+### Tests
+- `notifications.test.ts`: 27 Vitest cases — đếm unread, lọc theo loại, markRead, remove, limit FIFO.
+- `e2e/notify-center.spec.ts`: 1 Playwright test — cảnh báo giá FPT fire → thông báo trong chuông → click → `/canh-bao`.
+
 ## [0.6.1-dev] – 2026-12-09 · Đợt 12.2: Trình soạn điều kiện & Cảnh báo giá
 
 Thêm chip condition editor, trang cảnh báo giá `/canh-bao`, quick-create từ Bảng giá,
