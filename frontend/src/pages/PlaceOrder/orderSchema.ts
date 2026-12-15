@@ -12,6 +12,7 @@ import type { AccountInfo, LotKind, OrderType } from '@/rules/types'
 import { blocking, checkPrice, checkQty, validateOrder } from '@/rules/validate'
 import type { SessionCode } from '@/types'
 import { getTickSize, parseTimeToSeconds, rulesForQuote } from '@/utils/hose'
+import { validateGtdDate } from '@/orders/gtdDate'
 
 // Mọi trường đều để optional ở đây để luôn chạy hết phần kiểm tra bên dưới
 // và báo được tất cả lỗi cùng lúc, thay vì dừng ở trường thiếu đầu tiên.
@@ -231,11 +232,8 @@ export function validateOrderValues(
   }
 
   if (values.persistence_mode !== 'DAY') {
-    if (!values.valid_to) {
-      errors.push({ field: 'valid_to', message: 'Vui lòng chọn ngày hết hạn' })
-    } else if (values.valid_to < context.today) {
-      errors.push({ field: 'valid_to', message: 'Ngày hết hạn không được ở quá khứ' })
-    }
+    const gtdError = validateGtdDate(values.valid_to ?? '', context.today)
+    if (gtdError) errors.push({ field: 'valid_to', message: gtdError })
   }
 
   if (!quote || !rule) {
