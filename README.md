@@ -1,4 +1,4 @@
-# OMS Algo
+﻿# OMS Algo
   
 Hệ thống quản lý lệnh nâng cao (Advanced Order Management System) cho sàn HOSE, tổ chức theo dạng monorepo.
 Khách hàng và dealer đặt lệnh thuật toán (Stop, Stop Limit, Take Profit, Trailing Stop, OCO, Bracket, Iceberg, TWAP,
@@ -307,3 +307,4 @@ khi cần người duyệt thứ hai.
 - [docs/theme.md](docs/theme.md): theme, token màu, tỷ lệ tương phản đã kiểm, cách thêm màu mới.
 - [docs/licenses.md](docs/licenses.md): giấy phép các gói thêm từ Đợt 9 (dockview-react, react-hotkeys-hook, @axe-core/playwright).
 - [CHANGELOG.md](CHANGELOG.md): thay đổi theo phiên bản, Đợt 1–10B.
+
