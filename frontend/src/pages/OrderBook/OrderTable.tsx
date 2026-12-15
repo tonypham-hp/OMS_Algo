@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { SIDE_LABELS, STRATEGIES } from '@/config/strategies'
+import { PERSISTENCE_LABELS, SIDE_LABELS, STRATEGIES } from '@/config/strategies'
 import { explainOrderBrief } from '@/explain/explain'
 import { useBriefMarket } from '@/explain/useExplainMarket'
 import { formatNumber } from '@/lib/format'
@@ -20,6 +20,7 @@ import { SymbolStatusBadge } from '@/components/SymbolStatusBadge'
 import { useAuthStore } from '@/store/auth.store'
 import { selectQuote, useMarketStore } from '@/store/market.store'
 import type { ParentOrder, Role } from '@/types'
+import { daysUntilExpiry } from '@/orders/gtdDate'
 import { OrderActions } from './OrderActions'
 
 const NUMBER_CELL = 'text-right tabular-nums'
@@ -59,6 +60,7 @@ const OrderRow = memo(function OrderRow({
   // Chỉ chọn trạng thái (chuỗi) để dòng không vẽ lại mỗi nhịp giá.
   const tradingStatus = useMarketStore((state) => selectQuote(state, order.symbol)?.trading_status)
   const haltStatus = useMarketStore((state) => selectQuote(state, order.symbol)?.halt?.status)
+  const tradingDate = useMarketStore((state) => state.trading_date)
   return (
     <TableRow
       data-order-id={order.parent_order_id}
@@ -83,15 +85,35 @@ const OrderRow = memo(function OrderRow({
       </TableCell>
       {showAccount && <TableCell className="tabular-nums"><SensitiveAccount value={order.account_no} /></TableCell>}
       <TableCell className="font-semibold">
-        <span className="flex items-center gap-1.5">
-          {order.symbol}
-          <SymbolStatusBadge
-            quote={{
-              symbol: order.symbol,
-              trading_status: tradingStatus,
-              halt: haltStatus ? { status: haltStatus, since: 0, reopen_end: null } : undefined,
-            }}
-          />
+        <span className="flex flex-col items-start gap-0.5">
+          {order.derived_from_id && (
+            <span className="text-muted-foreground font-normal text-[10px] leading-none">
+              ↳{' '}
+              {onOpenOrder ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenOrder(order.derived_from_id!)}
+                  className="font-mono hover:underline"
+                >
+                  {order.derived_from_id}
+                </button>
+              ) : (
+                <Link to={`/so-lenh/${order.derived_from_id}`} className="font-mono hover:underline">
+                  {order.derived_from_id}
+                </Link>
+              )}
+            </span>
+          )}
+          <span className="flex items-center gap-1.5">
+            {order.symbol}
+            <SymbolStatusBadge
+              quote={{
+                symbol: order.symbol,
+                trading_status: tradingStatus,
+                halt: haltStatus ? { status: haltStatus, since: 0, reopen_end: null } : undefined,
+              }}
+            />
+          </span>
         </span>
       </TableCell>
       <TableCell className={cn('font-medium', order.side === 'BUY' ? 'text-price-up' : 'text-price-down')}>
@@ -109,6 +131,21 @@ const OrderRow = memo(function OrderRow({
       </TableCell>
       <TableCell className={NUMBER_CELL}>
         {order.limit_price === null ? '—' : formatNumber(order.limit_price)}
+      </TableCell>
+      <TableCell>
+        {order.persistence_mode !== 'DAY' && order.valid_to ? (
+          <span
+            className="text-status-warning inline-flex flex-col items-start gap-0"
+            title={PERSISTENCE_LABELS[order.persistence_mode]}
+          >
+            <span className="text-[10px] font-semibold uppercase leading-none">GTD</span>
+            <span className="text-muted-foreground text-[11px] tabular-nums">
+              {order.valid_to} · {daysUntilExpiry(order.valid_to, tradingDate)}n
+            </span>
+          </span>
+        ) : (
+          <span className="text-muted-foreground text-xs">—</span>
+        )}
       </TableCell>
       <TableCell>
         <OrderStatusBadge status={order.status} order={order} explain={explainOrderBrief(order, market, role)} />
@@ -153,7 +190,7 @@ export function OrderTable({
   onOpenOrder,
   selectedOrderId = null,
 }: OrderTableProps) {
-  const columnCount = showAccount ? 11 : 10
+  const columnCount = showAccount ? 12 : 11
   const role = useAuthStore((state) => state.user?.role ?? 'CUSTOMER')
 
   return (
@@ -169,6 +206,7 @@ export function OrderTable({
           <TableHead className="text-right">KL khớp</TableHead>
           <TableHead>Tiến độ</TableHead>
           <TableHead className="text-right">Giá giới hạn</TableHead>
+          <TableHead>Hiệu lực</TableHead>
           <TableHead>Trạng thái</TableHead>
           <TableHead className="text-right">Hành động</TableHead>
         </TableRow>

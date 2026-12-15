@@ -1,9 +1,33 @@
-# Changelog
+﻿# Changelog
 
 Ghi các thay đổi đáng chú ý của frontend OMS Algo theo từng đợt phát triển. Định dạng theo
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
 Bản 0.x là bản demo chạy với dữ liệu giả lập, chưa có backend.
 
+## [0.6.3-dev] – 2026-12-15 · Đợt 12.4: Lệnh đến ngày, lệnh phát sinh
+
+Thêm loại hiệu lực GTD (Good Till Date) và cơ chế tự động sinh lệnh con khi lệnh cha khớp xong.
+Hiển thị thông tin hiệu lực và quan hệ cha–con trực tiếp trên sổ lệnh.
+
+### Thêm
+- **`src/orders/gtdDate.ts`**: `validateGtdDate` (kiểm tra ngày giao dịch hợp lệ, không cuối tuần/ngày lễ),
+  `daysUntilExpiry` (số ngày còn lại đến ngày hết hạn).
+- **`src/orders/derivedOrder.ts`**: `isDerivedOrder`, `checkDerivedDepth` (giới hạn 1 cấp phát sinh),
+  `buildDerivedOrderRequest` (tính giá/khối lượng lệnh con từ % cấu hình và giá khớp trung bình).
+- **`src/types/order.ts`**: `DerivedOrderConfig` interface; thêm `derived_from_id` vào `ParentOrder`;
+  thêm `derived_config` vào `CreateOrderRequest`.
+
+### Sửa
+- **`src/pages/PlaceOrder/orderSchema.ts`**: gọi `validateGtdDate` khi `persistence_mode !== 'DAY'`.
+- **`src/pages/OrderBook/OrderTable.tsx`**: cột "Hiệu lực" hiển thị badge GTD + ngày + số ngày còn;
+  ô Symbol hiển thị `↳ [id lệnh cha]` khi `derived_from_id` có giá trị.
+- **`src/mocks/engine.ts`**: `triggerDerivedOrder` tự sinh lệnh con khi lệnh cha COMPLETED;
+  `derivedConfigs` Map lưu cấu hình phát sinh; kiểm tra độ sâu 1 cấp khi tạo lệnh.
+
+### Tests
+- `src/orders/gtdDate.test.ts`: 16 Vitest cases — ngày hợp lệ, quá khứ, cuối tuần, ngày lễ, daysUntilExpiry.
+- `src/orders/derivedOrder.test.ts`: 11 Vitest cases — isDerivedOrder, checkDerivedDepth, buildDerivedOrderRequest.
+- `e2e/gtd-orders.spec.ts`: 1 Playwright test — đặt lệnh GTD → sổ lệnh hiển thị badge GTD và ngày hết hạn.
 ## [0.6.2-dev] – 2026-12-10 · Đợt 12.3: Trung tâm thông báo gộp
 
 Gộp tất cả loại thông báo (đơn hàng, điều kiện, cảnh báo giá, hệ thống) vào một trung tâm
@@ -415,3 +439,4 @@ Không thêm tính năng nghiệp vụ. Chi tiết số liệu ở [docs/quality
 - Bộ test case E2E và bảng phủ test.
 
 [0.1.0]: https://github.com/tonypham-hp/OMS_Algo/compare/main...test/fe-e2e-polish
+

@@ -1124,3 +1124,28 @@ nhúng trong `OrderChartCard` ở màn Chi tiết lệnh.
 
 `<figure>` + `<figcaption class="sr-only">` tóm tắt biểu đồ (mã, khung, giá đóng, % thay đổi). Tay nắm đường lệnh
 Tab tới được; dịch bằng mũi tên; 0 vi phạm axe trong vùng `[data-testid="price-chart"]`.
+
+## 27. Lệnh GTD/TCO và lệnh phát sinh (Đợt 12.4)
+
+### Hiệu lực GTD (Good Till Date)
+
+- `PersistenceMode = 'DAY' | 'GTD' | 'MULTI_SESSION'` (đã có trong `src/types/order.ts`).
+- Khi `persistence_mode !== 'DAY'`, form yêu cầu chọn `valid_to` (ngày hết hạn).
+- **Kiểm tra `valid_to`** (`src/orders/gtdDate.ts`):
+  - Không được ở quá khứ so với `today` của phiên.
+  - Phải là ngày giao dịch hợp lệ: không phải cuối tuần, không nằm trong `HOLIDAYS` của `src/rules/calendar.ts`.
+- Blotter (Sổ lệnh): cột **Hiệu lực** hiển thị:
+  - Lệnh DAY: `—`
+  - Lệnh GTD/MULTI_SESSION có `valid_to`: badge `GTD` + ngày + số ngày còn lại (`daysUntilExpiry`).
+
+### Lệnh phát sinh (Derived Order)
+
+- Khi lệnh cha chuyển sang trạng thái `COMPLETED`, engine (`src/mocks/engine.ts`) tự động tạo lệnh con
+  nếu lệnh cha đã đăng ký `DerivedOrderConfig`.
+- **`DerivedOrderConfig`** (`src/types/order.ts`):
+  - `parent_order_id`, `side`, `strategy_type`
+  - `limit_price_offset_pct`: % điều chỉnh giá từ giá khớp trung bình.
+  - `qty_pct`: % khối lượng khớp đặt cho lệnh con.
+- **Giới hạn 1 cấp**: lệnh đã có `derived_from_id` không được đăng ký thêm `derived_config`
+  (`checkDerivedDepth` trong `src/orders/derivedOrder.ts`).
+- Blotter: ô Symbol của lệnh con hiển thị `↳ [id lệnh cha]` (link mở chi tiết lệnh cha).

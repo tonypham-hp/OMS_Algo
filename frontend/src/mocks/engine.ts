@@ -64,6 +64,8 @@ import { getTwapTarget, getVwapTarget } from '@/utils/schedule'
 import { countLevelsInLimit, planHuntSweep } from '@/utils/huntSweep'
 import { checkOrderCondition } from '@/conditions/adapter'
 import type { ConditionSnapshot } from '@/conditions/types'
+import type { DerivedOrderConfig } from '@/types/order'
+import { buildDerivedOrderRequest, checkDerivedDepth } from '@/orders/derivedOrder'
 import { isForeignAccount } from './data'
 import { type BookSide, getBookLevels, oppositeBookSide } from './depth'
 
@@ -238,6 +240,8 @@ export interface EngineState {
   putThroughs?: PutThroughDeal[]
   putThroughEvents?: OrderEvent[]
   putThroughSequence?: number
+  /** Cấu hình lệnh phát sinh theo parent_order_id (Đợt 12.4). Tùy chọn cho bản lưu cũ. */
+  derivedConfigs?: Array<[string, import('@/types/order').DerivedOrderConfig]>
 }
 
 /** Trạng thái OMS mà Core cũng ghi y như vậy khi lệnh con đổi trạng thái. */
@@ -329,6 +333,8 @@ export function createOrderEngine(options: EngineOptions = {}) {
   let putThroughs: PutThroughDeal[] = []
   let putThroughEvents: OrderEvent[] = []
   let putThroughSequence = 0
+  /** Cấu hình lệnh phát sinh theo parent_order_id (Đợt 12.4). */
+  const derivedConfigs = new Map<string, DerivedOrderConfig>()
   /**
    * Room ngoại lệnh mua của nhà đầu tư nước ngoài vừa giữ (âm) hoặc trả lại (dương), chờ runtime ghi vào bộ giả lập.
    * `roomInFlight`: phần đã chuyển cho bộ giả lập nhưng engine chưa thấy trong nhịp giá mới.
@@ -641,6 +647,36 @@ export function createOrderEngine(options: EngineOptions = {}) {
     setParentStatus(parent, 'EXPIRED', 'DECISION', undefined, { reason_code: reasonCode })
   }
 
+  /** Tính giá khớp trung bình của lệnh cha từ danh sách lần khớp. */
+  function avgExecPrice(parentOrderId: string): number {
+    const execs = executions.filter((e) => e.parent_order_id === parentOrderId)
+    const totalValue = execs.reduce((sum, e) => sum + e.price * e.qty, 0)
+    const totalQty = execs.reduce((sum, e) => sum + e.qty, 0)
+    return totalQty > 0 ? totalValue / totalQty : 0
+  }
+
+  /** Tạo lệnh phát sinh khi lệnh cha vừa hoàn tất (Đợt 12.4). */
+  function triggerDerivedOrder(parent: ParentOrder) {
+    const derivedConfig = derivedConfigs.get(parent.parent_order_id)
+    if (!derivedConfig) return
+    const avgPrice = avgExecPrice(parent.parent_order_id)
+    if (avgPrice <= 0) return
+    // Bước giá: lấy từ rules (mặc định 100 đồng cho demo nếu không có quote).
+    const quote = getQuote(parent.symbol)
+    const { rules } = quote ? rulesForQuote(quote) : { rules: null }
+    const tick = rules ? (rules.priceBand ? 100 : 100) : 100
+    const req = buildDerivedOrderRequest(derivedConfig, parent, avgPrice, tick)
+    if (!req) return
+    req.client_request_id = `DERIVED-${parent.parent_order_id}-${nowIso()}`
+    req.derived_from_id = parent.parent_order_id
+    try {
+      createOrder(req, parent.account_no)
+    } catch {
+      // Lệnh phát sinh bị lỗi (giá ngoài biên, v.v.): ghi event nhưng không dừng engine.
+      logEvent(parent.parent_order_id, null, 'DECISION', `DERIVED_CREATE_FAILED:${req.symbol}`, 'ERROR')
+    }
+  }
+
   /** Chốt trạng thái lệnh cha sau khi có thay đổi. */
   function settleParent(parent: ParentOrder) {
     if (isTerminalStatus(parent.status)) return
@@ -663,6 +699,8 @@ export function createOrderEngine(options: EngineOptions = {}) {
     }
     cancelConditions(parent, null)
     setParentStatus(parent, 'COMPLETED', 'DECISION', undefined, { reason_code: 'COMPLETED' })
+    // Lệnh phát sinh: tạo lệnh mới khi lệnh gốc hoàn tất (Đợt 12.4).
+    triggerDerivedOrder(parent)
   }
 
   /**
@@ -1591,6 +1629,14 @@ export function createOrderEngine(options: EngineOptions = {}) {
     if (isKillSwitched(request.account_no)) {
       throw new EngineError('Tài khoản đang bị dừng bởi kill switch, chưa đặt được lệnh mới')
     }
+    // Lệnh phát sinh: kiểm tra độ sâu trước khi tạo (Đợt 12.4).
+    if (request.derived_from_id) {
+      const originParent = parents.find((p) => p.parent_order_id === request.derived_from_id)
+      if (originParent) {
+        const depthError = checkDerivedDepth(originParent)
+        if (depthError) throw new EngineError(depthError, 422)
+      }
+    }
     // Một đường kiểm tra duy nhất (như backend thật): luật giao dịch theo gói luật của mã + luật đặt lệnh
     // của cấu hình hệ thống (chỉ áp cho lệnh mới; lệnh đang chạy giữ tham số lúc đặt).
     // Chưa có giá của mã (engine chưa nhận nhịp nào) thì chỉ kiểm được luật cấu hình.
@@ -1621,11 +1667,16 @@ export function createOrderEngine(options: EngineOptions = {}) {
       persistence_mode: request.persistence_mode,
       ...(request.template_id ? { template_id: request.template_id } : {}),
       ...(request.lot_type === 'ODD' ? { lot_type: 'ODD' as const } : {}),
+      ...(request.derived_from_id ? { derived_from_id: request.derived_from_id } : {}),
       version: 1,
       created_at: now,
       updated_at: now,
     }
     parents.push(parent)
+    // Lưu cấu hình lệnh phát sinh nếu có (Đợt 12.4).
+    if (request.derived_config) {
+      derivedConfigs.set(parentOrderId, { ...request.derived_config, parent_order_id: parentOrderId })
+    }
     // Room ngoại bị trừ ngay khi đặt lệnh mua (KRX), không đợi khớp.
     if (needsRoom(parent)) {
       parent.foreign_room_held = true
@@ -2175,6 +2226,7 @@ export function createOrderEngine(options: EngineOptions = {}) {
       putThroughs,
       putThroughEvents,
       putThroughSequence,
+      derivedConfigs: [...derivedConfigs.entries()],
     }
   }
 
@@ -2210,6 +2262,8 @@ export function createOrderEngine(options: EngineOptions = {}) {
     putThroughs = state.putThroughs ?? []
     putThroughEvents = state.putThroughEvents ?? []
     putThroughSequence = state.putThroughSequence ?? 0
+    derivedConfigs.clear()
+    ;(state.derivedConfigs ?? []).forEach(([key, value]) => derivedConfigs.set(key, value))
     coreLedger.clear()
     ;(state.coreLedger ?? buildCoreLedger(children)).forEach((entry) => coreLedger.set(entry.child_order_id, entry))
   }

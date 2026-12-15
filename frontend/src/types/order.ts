@@ -65,6 +65,8 @@ export interface ParentOrder {
   foreign_room_held?: boolean
   /** Ngoài ERD (Đợt 8A): lý do hết hạn khi status = EXPIRED (DAY_END: hết hiệu lực lúc hết khớp lệnh trong ngày). */
   expire_reason?: 'DAY_END' | 'VALID_TO_REACHED' | 'WINDOW_END' | 'HUNT_MAX_WAIT' | 'HUNT_NO_LEVEL'
+  /** Ngoài ERD (Đợt 12.4): ID lệnh gốc đã kích hoạt lệnh phát sinh này. Không có = lệnh thường. */
+  derived_from_id?: string | null
   version: number
   created_at: string
   updated_at: string
@@ -172,6 +174,10 @@ export interface CreateOrderRequest {
   template_id?: string
   /** Ngoài ERD (Đợt 8A): lô lẻ (1–99 CP, chỉ LO). Không có là lô chẵn. */
   lot_type?: LotKind
+  /** Ngoài ERD (Đợt 12.4): lệnh phát sinh được tạo bởi engine khi lệnh cha hoàn tất. */
+  derived_from_id?: string
+  /** Ngoài ERD (Đợt 12.4): cấu hình lệnh phát sinh sẽ được tạo khi lệnh này hoàn tất. */
+  derived_config?: DerivedOrderConfig
 }
 
 export interface CreateOrderResponse {
@@ -195,4 +201,22 @@ export interface OrderPriceField {
 export interface RepriceOrderRequest {
   version: number
   prices: Partial<Record<PriceFieldName, number>>
+}
+
+/**
+ * Cấu hình lệnh phát sinh (Đợt 12.4): khi lệnh gốc hoàn tất, hệ thống tự đặt lệnh mới.
+ * Tối đa 1 cấp: lệnh phát sinh không được có cấu hình phát sinh tiếp.
+ */
+export interface DerivedOrderConfig {
+  /** ID lệnh cha sẽ kích hoạt. */
+  parent_order_id: string
+  side: Side
+  strategy_type: StrategyType
+  /**
+   * Điều chỉnh giá giới hạn so với giá khớp trung bình của lệnh gốc (%).
+   * Dương = cao hơn, âm = thấp hơn, 0 = bằng giá khớp.
+   */
+  limit_price_offset_pct: number
+  /** Khối lượng theo % KL đã khớp của lệnh gốc (1–100). */
+  qty_pct: number
 }
