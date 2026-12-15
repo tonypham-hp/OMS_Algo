@@ -85,15 +85,35 @@ const OrderRow = memo(function OrderRow({
       </TableCell>
       {showAccount && <TableCell className="tabular-nums"><SensitiveAccount value={order.account_no} /></TableCell>}
       <TableCell className="font-semibold">
-        <span className="flex items-center gap-1.5">
-          {order.symbol}
-          <SymbolStatusBadge
-            quote={{
-              symbol: order.symbol,
-              trading_status: tradingStatus,
-              halt: haltStatus ? { status: haltStatus, since: 0, reopen_end: null } : undefined,
-            }}
-          />
+        <span className="flex flex-col items-start gap-0.5">
+          {order.derived_from_id && (
+            <span className="text-muted-foreground font-normal text-[10px] leading-none">
+              ↳{' '}
+              {onOpenOrder ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenOrder(order.derived_from_id!)}
+                  className="font-mono hover:underline"
+                >
+                  {order.derived_from_id}
+                </button>
+              ) : (
+                <Link to={`/so-lenh/${order.derived_from_id}`} className="font-mono hover:underline">
+                  {order.derived_from_id}
+                </Link>
+              )}
+            </span>
+          )}
+          <span className="flex items-center gap-1.5">
+            {order.symbol}
+            <SymbolStatusBadge
+              quote={{
+                symbol: order.symbol,
+                trading_status: tradingStatus,
+                halt: haltStatus ? { status: haltStatus, since: 0, reopen_end: null } : undefined,
+              }}
+            />
+          </span>
         </span>
       </TableCell>
       <TableCell className={cn('font-medium', order.side === 'BUY' ? 'text-price-up' : 'text-price-down')}>
