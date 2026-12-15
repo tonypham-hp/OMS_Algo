@@ -174,6 +174,10 @@ export interface CreateOrderRequest {
   template_id?: string
   /** Ngoài ERD (Đợt 8A): lô lẻ (1–99 CP, chỉ LO). Không có là lô chẵn. */
   lot_type?: LotKind
+  /** Ngoài ERD (Đợt 12.4): lệnh phát sinh được tạo bởi engine khi lệnh cha hoàn tất. */
+  derived_from_id?: string
+  /** Ngoài ERD (Đợt 12.4): cấu hình lệnh phát sinh sẽ được tạo khi lệnh này hoàn tất. */
+  derived_config?: DerivedOrderConfig
 }
 
 export interface CreateOrderResponse {
