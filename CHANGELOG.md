@@ -4,6 +4,37 @@ Ghi các thay đổi đáng chú ý của frontend OMS Algo theo từng đợt p
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
 Bản 0.x là bản demo chạy với dữ liệu giả lập, chưa có backend.
 
+## [0.6.4-dev] - 2026-12-23 · Đợt 12.5: Lệnh PRO, TP/SL theo giá vốn
+
+Thêm lệnh PRO (ưu tiên) theo gói luật và trang Vị thế với giá vốn trung bình, mức TP/SL tính từ giá vốn.
+Tái dùng model điều kiện chung (`src/conditions/`), không có bộ tính điều kiện riêng. Không thêm thư viện.
+
+### Thêm
+- **`src/rules/pro.ts`**: `validateProOrder` (hàm thuần) và `priorityPrice`; mã lý do `PRO_SESSION_NOT_ALLOWED`,
+  `PRO_ROUND_LOT_ONLY`, `PRO_PRICE_NOT_PRIORITY`; pack có `proOrder.sessions` (ATO, ATC) và cờ `PRO_ORDER` (giả định, chưa kiểm chứng).
+- **`StrategyType 'PRO'`**: loại lệnh "Lệnh ưu tiên (PRO)" trên form đặt lệnh (kèm ghi chú giá ưu tiên và phiên), nhãn PRO ở Sổ lệnh,
+  thuật ngữ PRO; engine xử lý như LO tại giá ưu tiên.
+- **`src/types/position.ts`, `src/mocks/seedPositions.ts`**: `Position` có `avg_cost` (giá vốn trung bình, trước đây codebase chưa có),
+  dữ liệu mẫu theo tài khoản, `GET /api/positions`, `positions.service`, `usePositions`.
+- **`src/portfolio/tpsl.ts`**: `computeTpSlPrices` (theo % hoặc giá tuyệt đối, làm tròn LÊN theo bước giá), `validateTpSlConfig`,
+  `buildTpSlGroups` (ConditionGroup PRICE GTE/LTE), `evaluateTpSl` (lãi/lỗ, khoảng còn lại, đã chạm ngưỡng qua `evaluateSingle`).
+- **`src/portfolio/tpslStore.ts`**: cấu hình TP/SL theo người dùng và vị thế, lưu localStorage (`oms-tpsl`).
+- **Trang `/vi-the`** (menu "Vị thế"): bảng vị thế, dialog cấu hình TP/SL.
+
+### Sửa
+- **`src/pages/PlaceOrder/orderSchema.ts`**: kiểm lệnh PRO qua `validateProOrder`; lô lẻ của PRO báo lỗi riêng.
+- **`src/config/navigation.test.ts`**: danh sách menu có thêm "Vị thế".
+
+### Lưu ý
+- Phiên (ATO, ATC) và giá ưu tiên (trần khi mua, sàn khi bán) của lệnh PRO là giả định của bản demo, hiện nhãn "Giả định" ở trang Luật giao dịch.
+- Mức TP/SL chỉ để theo dõi: hành động của nhóm điều kiện là `NOTIFY`, chưa tự gửi lệnh bán.
+
+### Tests
+- `src/rules/pro.test.ts`: bảng phiên × lô × giá ưu tiên, đúng mã lý do khi sai (STO, STX không nhận PRO, cờ tắt).
+- `src/pages/PlaceOrder/orderSchema.test.ts`: PRO qua form (đúng/sai phiên, giá, lô lẻ).
+- `src/portfolio/tpsl.test.ts`: bảng giá vốn × % → mức TP/SL (số lẻ, làm tròn bước giá, qua mốc 10.000/50.000), validate, nhóm điều kiện, khoảng còn lại.
+- `e2e/tpsl-positions.spec.ts`: 1 Playwright test — cấu hình TP 15% cho MWG → bảng vị thế hiện 67.600.
+
 ## [0.6.3-dev] – 2026-12-15 · Đợt 12.4: Lệnh đến ngày, lệnh phát sinh
 
 Thêm loại hiệu lực GTD (Good Till Date) và cơ chế tự động sinh lệnh con khi lệnh cha khớp xong.

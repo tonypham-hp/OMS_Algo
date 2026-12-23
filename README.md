@@ -4,9 +4,9 @@ Hệ thống quản lý lệnh nâng cao (Advanced Order Management System) cho 
 Khách hàng và dealer đặt lệnh thuật toán (Stop, Stop Limit, Take Profit, Trailing Stop, OCO, Bracket, Iceberg, TWAP,
 VWAP, POV, HUNT). OMS tự chia thành lệnh con, gửi xuống Core, theo dõi khớp, xử lý lỗi và đối soát.
 
-> **Trạng thái:** bản demo frontend **v0.6.1-dev** ([CHANGELOG](CHANGELOG.md)): Đợt 12.2 – Trình soạn điều kiện & Cảnh báo giá.
-> Chip condition editor, trang `/canh-bao`, quick-create alert từ Bảng giá, đường kẻ ngang trên biểu đồ,
-> thông báo chuông khi alert fire. Chạy độc lập bằng dữ liệu giả lập (MSW), có ghi chú "Dữ liệu demo" trên header. Backend chưa có code.
+> **Trạng thái:** bản demo frontend **v0.6.4-dev** ([CHANGELOG](CHANGELOG.md)): Đợt 12.5 – Lệnh PRO (ưu tiên), TP/SL theo giá vốn.
+> Lệnh PRO chỉ đặt được trong ATO/ATC tại giá trần (mua) hoặc giá sàn (bán); trang Vị thế `/vi-the` hiện giá vốn trung bình,
+> mức TP/SL tính từ giá vốn và khoảng còn lại tới ngưỡng. Chạy độc lập bằng dữ liệu giả lập (MSW), có ghi chú "Dữ liệu demo" trên header. Backend chưa có code.
 
 ![Trung tâm lệnh, 1440×900](docs/screenshots/v0.1.0/02-trung-tam.png)
 
