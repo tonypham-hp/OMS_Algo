@@ -25,6 +25,7 @@ import type {
 import { apiGroupOf, getE2eFlags } from '@/testing/e2eHooks'
 import { canSeeAccount, canSeeOrder } from './access'
 import { DEMO_USERS } from './data'
+import { positionsForUser } from './seedPositions'
 import { EngineError } from './engine'
 import { buildHistory, createReconApi, parseRange, type ReconDecisionBody } from './historyApi'
 import { buildExecutionReport, getOrderMarketStats, type ReportSource } from './report'
@@ -345,6 +346,9 @@ export const handlers = [
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
     return HttpResponse.json(orders)
   }),
+
+  // ===== Vị thế và giá vốn (Đợt 12.5) =====
+  http.get('*/api/positions', ({ request }) => handleUser(request, (user) => positionsForUser(user))),
 
   // ===== Lệnh thỏa thuận (Đợt 8B) =====
   http.get('*/api/put-through', ({ request }) =>
