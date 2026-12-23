@@ -47,6 +47,7 @@ describe('getNavSections', () => {
       'Bảng giá',
       'Đặt lệnh',
       'Sổ lệnh',
+      'Vị thế',
       'Mẫu chiến lược',
       'Hiệu quả thực hiện',
       'Lịch sử và đối soát',
