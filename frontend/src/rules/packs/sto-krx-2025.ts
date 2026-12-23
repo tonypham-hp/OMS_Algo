@@ -65,7 +65,14 @@ export const STO_KRX_2025: RulePack = {
       label: 'Giả định',
       note: 'Mã niêm yết HNX chuyển sang HOSE từ 28/12/2026: giả định dùng biên độ và bước giá của bảng STO.',
     },
+    PRO_ORDER: {
+      enabled: true,
+      verified: false,
+      label: 'Giả định',
+      note: 'Lệnh PRO (ưu tiên): LO tại giá trần khi mua, giá sàn khi bán, lô chẵn, chỉ trong ATO và ATC. Phiên và giá ưu tiên là giả định của bản demo.',
+    },
   },
+  proOrder: { sessions: ['ATO', 'ATC'] },
   verified: true,
   sourceNote: 'Quy chế giao dịch của HOSE theo hệ thống KRX (công bố công khai, áp dụng từ 05/05/2025).',
   putThrough: {

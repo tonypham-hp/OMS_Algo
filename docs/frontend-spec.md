@@ -1149,3 +1149,44 @@ Tab tới được; dịch bằng mũi tên; 0 vi phạm axe trong vùng `[data-
 - **Giới hạn 1 cấp**: lệnh đã có `derived_from_id` không được đăng ký thêm `derived_config`
   (`checkDerivedDepth` trong `src/orders/derivedOrder.ts`).
 - Blotter: ô Symbol của lệnh con hiển thị `↳ [id lệnh cha]` (link mở chi tiết lệnh cha).
+
+## 28. Lệnh PRO và TP/SL theo giá vốn (Đợt 12.5)
+
+### Lệnh PRO (ưu tiên)
+
+- `StrategyType = 'PRO'`, nhãn "Lệnh ưu tiên (PRO)". Gửi ngay một lệnh LO tại giá ưu tiên để giành ưu tiên khớp;
+  engine xử lý như LIMIT (một lệnh con LO đủ KL).
+- **Luật** (hàm thuần `validateProOrder`, `src/rules/pro.ts`; gọi từ `validateOrderValues` sau luật chung):
+  - Phiên: chỉ trong `rules.proOrder.sessions` (STO: ATO, ATC). Bảng không khai `proOrder` (STX, UPX) không nhận PRO.
+  - Lô chẵn. Giá: mua tại giá trần, bán tại giá sàn (`priorityPrice`).
+  - Cờ `PRO_ORDER` (nhãn "Giả định", chưa kiểm chứng): tắt thì từ chối bằng `ORDER_TYPE_DISABLED`.
+- **Mã lý do từ chối** (`src/explain/reasons.ts`):
+
+| Mã | Khi nào |
+|---|---|
+| `PRO_SESSION_NOT_ALLOWED` | Đặt ngoài phiên cho phép, hoặc bảng không nhận PRO |
+| `PRO_ROUND_LOT_ONLY` | Lô lẻ |
+| `PRO_PRICE_NOT_PRIORITY` | Giá khác giá ưu tiên (mua khác trần, bán khác sàn) |
+| `ORDER_TYPE_DISABLED` | Cờ `PRO_ORDER` tắt |
+
+- Hiển thị: form đặt lệnh có ghi chú (`data-testid="pro-notice"`) nêu giá ưu tiên và phiên hiện tại; Sổ lệnh có nhãn
+  `PRO` (`data-testid="pro-badge"`) cạnh loại lệnh để phân biệt với lệnh thường.
+
+### Vị thế và giá vốn trung bình
+
+- Trước đợt này codebase chưa có khái niệm giá vốn. `Position { account_no, symbol, qty, avg_cost }` (`src/types/position.ts`),
+  `avg_cost` là đồng/CP, có thể lẻ. Dữ liệu mẫu ở `src/mocks/seedPositions.ts`, lấy qua `GET /api/positions`
+  (khách hàng, dealer thấy tài khoản của mình, vận hành thấy tất cả). Vị thế chưa tự cập nhật theo lệnh khớp (demo).
+
+### TP/SL theo giá vốn
+
+- Cấu hình `TpSlConfig { tp, sl }`, mỗi chân là `{ mode: 'PCT' | 'PRICE', value }`. Theo %: TP là % lãi, SL là % lỗ so với **giá vốn**,
+  không phải giá đặt lệnh. Theo giá: giá tuyệt đối (đúng bước giá; TP cao hơn giá vốn, SL thấp hơn).
+- `computeTpSlPrices`: TP = giá vốn × (1 + %), SL = giá vốn × (1 − %), cả hai làm tròn **lên** theo bước giá của mức giá đó
+  (lãi không thấp hơn % chốt lời, lỗ không vượt % cắt lỗ). Bỏ nhiễu số thực trước khi làm tròn.
+- Biểu diễn bằng model điều kiện chung (`src/conditions/`): `buildTpSlGroups` sinh `ConditionGroup` một điều kiện `PRICE`
+  (TP: `GTE` mức TP, SL: `LTE` mức SL), hành động `NOTIFY`. `evaluateTpSl` dùng `evaluateSingle` để biết đã chạm ngưỡng.
+  Không có bộ tính điều kiện riêng; chưa tự gửi lệnh bán.
+- Trang **Vị thế** (`/vi-the`, quyền `place_order`): cột Giá vốn, Giá hiện tại, Lãi/lỗ, Chốt lời (mức giá + "Cần tăng … (x%)"),
+  Cắt lỗ (mức giá + "Còn được giảm … (x%)"), hoặc "Đã chạm ngưỡng". Nút Đặt/Sửa TP/SL mở dialog có xem trước mức giá tính ra.
+  Cấu hình lưu theo người dùng ở localStorage (`oms-tpsl`).

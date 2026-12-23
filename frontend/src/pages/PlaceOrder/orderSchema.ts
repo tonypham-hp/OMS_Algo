@@ -9,6 +9,7 @@ import { ruleMessage } from '@/explain/reasons'
 import { buildRuleContext, type RuleContext } from '@/rules/context'
 import { defaultRules } from '@/rules/registry'
 import type { AccountInfo, LotKind, OrderType } from '@/rules/types'
+import { validateProOrder } from '@/rules/pro'
 import { blocking, checkPrice, checkQty, validateOrder } from '@/rules/validate'
 import type { SessionCode } from '@/types'
 import { getTickSize, parseTimeToSeconds, rulesForQuote } from '@/utils/hose'
@@ -33,6 +34,7 @@ const orderFormShape = z.object({
     'POV',
     'HUNT',
     'LIMIT',
+    'PRO',
   ]),
   total_qty: z.number().optional(),
   lot_type: z.enum(['ROUND', 'ODD']).optional(),
@@ -272,8 +274,19 @@ export function validateOrderValues(
     errors.push({ field: 'strategy_type', message: ruleMessage({ code: 'RESTRICTED_NO_HUNT', params: { symbol: values.symbol } }) })
   }
 
+  // Lệnh PRO: đúng phiên, lô chẵn, giá ưu tiên. Giá chưa hợp lệ thì để ô giá báo, không báo thêm lỗi giá ưu tiên.
+  if (values.strategy_type === 'PRO') {
+    const priceBad = invalid.has('limit_price')
+    const proInput = { side: values.side, price: priceBad ? null : (values.limit_price ?? null), lot }
+    for (const violation of validateProOrder(proInput, rule.rules, getSessionOf(context, values.symbol), rule.symbol)) {
+      const field: keyof OrderFormValues = violation.field === 'price' ? 'limit_price' : violation.field === 'qty' ? 'total_qty' : 'strategy_type'
+      if (errors.some((error) => error.field === field)) continue
+      errors.push({ field, message: ruleMessage(violation) })
+    }
+  }
+
   // Lô lẻ chỉ đặt lệnh LO thường (LIMIT), không đặt lệnh thuật toán.
-  if (lot === 'ODD' && values.strategy_type !== 'LIMIT' && !errors.some((error) => error.field === 'strategy_type')) {
+  if (lot === 'ODD' && values.strategy_type !== 'LIMIT' && values.strategy_type !== 'PRO' && !errors.some((error) => error.field === 'strategy_type')) {
     errors.push({ field: 'strategy_type', message: ruleMessage({ code: 'ODD_LOT_LO_ONLY', params: { orderType: STRATEGIES[values.strategy_type].label } }) })
   }
 
@@ -313,7 +326,7 @@ export function getLot(values: OrderFormValues): LotKind {
  * LIMIT gửi ngay một lệnh LO nên chịu luật phiên đầy đủ; lệnh thuật toán chỉ nhận cảnh báo.
  */
 export function strategyOrderType(values: OrderFormValues): { orderType: OrderType; immediate: boolean } {
-  if (values.strategy_type === 'LIMIT') return { orderType: 'LO', immediate: true }
+  if (values.strategy_type === 'LIMIT' || values.strategy_type === 'PRO') return { orderType: 'LO', immediate: true }
   return { orderType: STRATEGIES[values.strategy_type].usesMtl ? 'MTL' : 'LO', immediate: false }
 }
 

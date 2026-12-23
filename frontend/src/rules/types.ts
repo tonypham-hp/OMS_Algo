@@ -45,7 +45,7 @@ export interface SessionOrderTypes {
 }
 
 /** Các cờ cấu hình cho những điểm chưa rõ. Mỗi cờ có trạng thái kiểm chứng và nhãn hiện trên giao diện. */
-export type RuleFlag = 'MOK_MAK' | 'AMEND_CANCEL_IN_AUCTION_LOCK' | 'TRANSFERRED_SYMBOL_RULES'
+export type RuleFlag = 'MOK_MAK' | 'AMEND_CANCEL_IN_AUCTION_LOCK' | 'TRANSFERRED_SYMBOL_RULES' | 'PRO_ORDER'
 
 export interface FlagState {
   enabled: boolean
@@ -95,6 +95,14 @@ export interface PutThroughSpec {
   expiryTime: string
 }
 
+/**
+ * Lệnh PRO (lệnh ưu tiên, Đợt 12.5): LO đặt tại giá ưu tiên (mua giá trần, bán giá sàn) để giành ưu tiên khớp,
+ * chỉ lô chẵn, chỉ nhận trong các phiên liệt kê. Bảng không khai `proOrder` là không nhận lệnh PRO.
+ */
+export interface ProOrderSpec {
+  sessions: SessionCode[]
+}
+
 export interface RulePack {
   id: string
   board: Board
@@ -138,6 +146,7 @@ export interface RulePack {
   restricted?: RestrictedSpec
   haltResume?: HaltResumeSpec
   putThrough?: PutThroughSpec
+  proOrder?: ProOrderSpec
 }
 
 // ===== Kiểm tra lệnh =====
@@ -175,6 +184,9 @@ export type RuleCode =
   | 'AMEND_NO_CHANGE'
   | 'AMEND_LOCKED_SESSION'
   | 'CANCEL_LOCKED_SESSION'
+  | 'PRO_SESSION_NOT_ALLOWED'
+  | 'PRO_ROUND_LOT_ONLY'
+  | 'PRO_PRICE_NOT_PRIORITY'
 
 export type RuleField = 'symbol' | 'orderType' | 'price' | 'qty' | 'account' | 'session'
 

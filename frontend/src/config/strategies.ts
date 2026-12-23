@@ -174,6 +174,13 @@ export const STRATEGIES: Record<StrategyType, StrategyConfig> = {
     fields: [LIMIT_PRICE],
     usesMtl: false,
   },
+  PRO: {
+    label: 'Lệnh ưu tiên (PRO)',
+    description:
+      'Gửi ngay một lệnh LO tại giá ưu tiên để giành ưu tiên khớp: mua tại giá trần, bán tại giá sàn. Chỉ đặt được trong ATO, ATC, lô chẵn.',
+    fields: [{ ...LIMIT_PRICE, label: 'Giá ưu tiên', hint: 'Mua: giá trần. Bán: giá sàn.' }],
+    usesMtl: false,
+  },
 }
 
 export const STRATEGY_TYPES = Object.keys(STRATEGIES) as StrategyType[]

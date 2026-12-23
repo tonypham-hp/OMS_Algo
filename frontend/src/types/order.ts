@@ -20,6 +20,8 @@ export type StrategyType =
   | 'HUNT'
   /** Đợt 8A: lệnh giới hạn LO thường (một lệnh con đủ KL), dùng cho lô lẻ. */
   | 'LIMIT'
+  /** Đợt 12.5: lệnh ưu tiên (PRO), LO tại giá trần (mua) / giá sàn (bán), chỉ trong ATO, ATC. */
+  | 'PRO'
 
 export type ParentOrderStatus =
   | 'DRAFT'

@@ -218,3 +218,43 @@ describe('luật đặt lệnh từ cấu hình hệ thống', () => {
     expect(validateOrderValues(order('STOP', { trigger_price: 101_000 }), CONTEXT)).toEqual([])
   })
 })
+
+describe('lệnh PRO (ưu tiên)', () => {
+  const inSession = (session: 'ATO' | 'ATC' | 'CONTINUOUS' | 'LUNCH'): OrderValidationContext => ({ ...CONTEXT, getSession: () => session })
+  const messages = (values: OrderFormValues, session: Parameters<typeof inSession>[0]) =>
+    validateOrderValues(values, inSession(session)).map((error) => `${error.field}: ${error.message}`)
+
+  const cases: Array<[string, OrderFormValues, Parameters<typeof inSession>[0], string[]]> = [
+    ['mua giá trần trong ATO', order('PRO', { limit_price: 107_000 }), 'ATO', []],
+    ['mua giá trần trong ATC', order('PRO', { limit_price: 107_000 }), 'ATC', []],
+    ['bán giá sàn trong ATC', order('PRO', { limit_price: 93_000 }, 'SELL'), 'ATC', []],
+    [
+      'mua giá trần trong phiên liên tục → từ chối phiên',
+      order('PRO', { limit_price: 107_000 }),
+      'CONTINUOUS',
+      ['strategy_type: Lệnh PRO chỉ đặt được trong ATO, ATC của bảng HOSE, hiện là phiên khớp lệnh liên tục.'],
+    ],
+    [
+      'mua dưới giá trần trong ATO → từ chối giá ưu tiên',
+      order('PRO', { limit_price: 106_000 }),
+      'ATO',
+      ['limit_price: Lệnh PRO mua phải đặt tại giá trần 107.000 (đang nhập 106.000).'],
+    ],
+    [
+      'bán trên giá sàn trong ATC → từ chối giá ưu tiên',
+      order('PRO', { limit_price: 94_000 }, 'SELL'),
+      'ATC',
+      ['limit_price: Lệnh PRO bán phải đặt tại giá sàn 93.000 (đang nhập 94.000).'],
+    ],
+    ['giá sai bước giá → chỉ báo lỗi ô giá, không báo thêm giá ưu tiên', order('PRO', { limit_price: 106_950 }), 'ATO', ['limit_price: Giá phải theo bước 100đ ở mức giá này (cổ phiếu: 106.950 không chia hết cho 100).']],
+  ]
+  it.each(cases)('%s', (_name, values, session, expected) => {
+    expect(messages(values, session)).toEqual(expected)
+  })
+
+  it('lô lẻ báo lỗi PRO chỉ nhận lô chẵn, không báo thêm lỗi LO', () => {
+    const result = messages(order('PRO', { limit_price: 107_000, lot_type: 'ODD', total_qty: 50 }), 'ATO')
+    expect(result.some((line) => line.includes('Lệnh PRO chỉ nhận lô chẵn'))).toBe(true)
+    expect(result.some((line) => line.includes('Lô lẻ chỉ đặt lệnh LO'))).toBe(false)
+  })
+})

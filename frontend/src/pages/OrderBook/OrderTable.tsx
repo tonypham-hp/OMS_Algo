@@ -119,7 +119,18 @@ const OrderRow = memo(function OrderRow({
       <TableCell className={cn('font-medium', order.side === 'BUY' ? 'text-price-up' : 'text-price-down')}>
         {SIDE_LABELS[order.side]}
       </TableCell>
-      <TableCell>{STRATEGIES[order.strategy_type].label}</TableCell>
+      <TableCell>
+        {order.strategy_type === 'PRO' ? (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="bg-status-info-bg text-status-info rounded px-1 text-[10px] font-semibold" data-testid="pro-badge">
+              PRO
+            </span>
+            {STRATEGIES.PRO.label}
+          </span>
+        ) : (
+          STRATEGIES[order.strategy_type].label
+        )}
+      </TableCell>
       <TableCell className={NUMBER_CELL}>{formatNumber(order.total_qty)}</TableCell>
       <TableCell className={NUMBER_CELL}>{formatNumber(order.executed_qty)}</TableCell>
       <TableCell>
