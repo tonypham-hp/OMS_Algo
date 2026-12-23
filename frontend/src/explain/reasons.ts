@@ -437,6 +437,13 @@ export const RULE_REASONS: Record<RuleCode, (p: RuleParams) => string> = {
   AMEND_NO_CHANGE: () => 'Chưa đổi giá hay khối lượng.',
   AMEND_LOCKED_SESSION: (p) => `Không được sửa lệnh trong ${session(p)}.`,
   CANCEL_LOCKED_SESSION: (p) => `Không được hủy lệnh trong ${session(p)}.`,
+  PRO_SESSION_NOT_ALLOWED: (p) =>
+    p.allowed
+      ? `Lệnh PRO chỉ đặt được trong ${p.allowed} của bảng ${board(p)}, hiện là ${session(p)}.`
+      : `Bảng ${board(p)} không nhận lệnh PRO.`,
+  PRO_ROUND_LOT_ONLY: (p) => `Lệnh PRO chỉ nhận lô chẵn (bội số ${num(p.lot)} CP), không đặt lô lẻ.`,
+  PRO_PRICE_NOT_PRIORITY: (p) =>
+    `Lệnh PRO ${p.side === 'BUY' ? 'mua phải đặt tại giá trần' : 'bán phải đặt tại giá sàn'} ${num(p.expected)} (đang nhập ${num(p.price)}).`,
 }
 
 export function ruleMessage(violation: Pick<RuleViolation, 'code' | 'params'>): string {
