@@ -232,6 +232,13 @@ export const GLOSSARY: GlossaryEntry[] = [
     detail: 'Mua không cao hơn giá đặt, bán không thấp hơn giá đặt. Phần chưa khớp nằm chờ trên sổ lệnh.',
   },
   {
+    id: 'pro',
+    term: 'PRO',
+    short: 'Lệnh ưu tiên: LO tại giá trần (mua) hoặc giá sàn (bán) để giành ưu tiên khớp.',
+    detail:
+      'Chỉ đặt được trong ATO và ATC, lô chẵn. Mua phải đặt đúng giá trần, bán đúng giá sàn. Đây là quy tắc giả định của bản demo, chưa kiểm chứng với KRX.',
+  },
+  {
     id: 'ceiling',
     term: 'Giá trần',
     short: `Giá cao nhất được đặt trong ngày: tham chiếu +${PRICE_BAND_PCT}%, làm tròn xuống theo bước giá.`,
@@ -299,6 +306,7 @@ export const STRATEGY_TERMS: Record<StrategyType, string> = {
   POV: 'pov',
   HUNT: 'hunt',
   LIMIT: 'lo',
+  PRO: 'pro',
 }
 
 /** Thuật ngữ của các ô tham số trên ticket Đặt lệnh. Ô không có ở đây hiện nhãn thường. */

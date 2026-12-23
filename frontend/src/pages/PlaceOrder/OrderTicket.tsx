@@ -552,6 +552,14 @@ export function OrderTicket({ embedded = false, onDraftChange, sideRequest = nul
             )}
           </div>
 
+          {strategyType === 'PRO' && (
+            <p role="status" data-testid="pro-notice" className="rounded-md bg-status-info-bg p-2 text-xs text-status-info">
+              Lệnh PRO (ưu tiên): LO tại giá trần khi mua, giá sàn khi bán, lô chẵn, chỉ đặt trong ATO và ATC. Hiện tại:{' '}
+              {SESSION_LABELS[symbolSession]}.
+              {quote && ` Giá ưu tiên: ${formatNumber(values.side === 'SELL' ? quote.floor_price : quote.ceiling_price)}.`}
+            </p>
+          )}
+
           {strategy.usesMtl && !isMtlAllowed(symbolSession, quoteRules?.rules) && (
             <p role="status" className="rounded-md bg-status-warning-bg p-2 text-xs text-status-warning">
               Hiện tại: {SESSION_LABELS[symbolSession]}. Lệnh {strategy.label} có thể sinh lệnh con MTL, mà MTL
