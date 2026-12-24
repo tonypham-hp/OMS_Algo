@@ -69,6 +69,8 @@ export interface ParentOrder {
   expire_reason?: 'DAY_END' | 'VALID_TO_REACHED' | 'WINDOW_END' | 'HUNT_MAX_WAIT' | 'HUNT_NO_LEVEL'
   /** Ngoài ERD (Đợt 12.4): ID lệnh gốc đã kích hoạt lệnh phát sinh này. Không có = lệnh thường. */
   derived_from_id?: string | null
+  /** Ngoài ERD (Đợt 12.6): mã rổ lệnh chứa lệnh này. Không có = lệnh đơn lẻ. */
+  basket_id?: string
   version: number
   created_at: string
   updated_at: string
@@ -178,6 +180,8 @@ export interface CreateOrderRequest {
   lot_type?: LotKind
   /** Ngoài ERD (Đợt 12.4): lệnh phát sinh được tạo bởi engine khi lệnh cha hoàn tất. */
   derived_from_id?: string
+  /** Ngoài ERD (Đợt 12.6): mã rổ lệnh mà lệnh này thuộc về. */
+  basket_id?: string
   /** Ngoài ERD (Đợt 12.4): cấu hình lệnh phát sinh sẽ được tạo khi lệnh này hoàn tất. */
   derived_config?: DerivedOrderConfig
 }
