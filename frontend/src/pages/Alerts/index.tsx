@@ -59,7 +59,7 @@ export default function Alerts() {
               </TableHeader>
               <TableBody>
                 {alerts.map((alert) => (
-                  <TableRow key={alert.id} className={alert.group.fired ? 'opacity-50' : ''}>
+                  <TableRow key={alert.id} data-demo-id={`alert-row-${alert.id}`} className={alert.group.fired ? 'opacity-50' : ''}>
                     <TableCell>
                       <Button
                         variant="ghost"

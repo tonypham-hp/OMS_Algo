@@ -5,6 +5,9 @@ import { marketSimulator } from '@/mocks/simulator'
 import { useAuthStore } from '@/store/auth.store'
 import { useDemoStore } from '@/store/demo.store'
 import { useNotificationStore } from '@/store/notification.store'
+import { useAlertStore } from '@/conditions/alertStore'
+import { useBasketStore } from '@/baskets/basketStore'
+import { useTpSlStore } from '@/portfolio/tpslStore'
 import { createRunner, type DemoRunner, type RunnerSnapshot } from './runner'
 import { getScenario } from './scenarios'
 import { createDemoSession } from './session'
@@ -23,6 +26,22 @@ const session = createDemoSession({
     {
       get: () => useNotificationStore.getState().feeds,
       set: (feeds) => useNotificationStore.setState({ feeds: feeds as ReturnType<typeof useNotificationStore.getState>['feeds'] }),
+    },
+    // Đợt 12.6: kịch bản tổng kết tạo cảnh báo, TP/SL và rổ lệnh; thoát Demo trả về như cũ.
+    {
+      get: () => useAlertStore.getState().alertsByUser,
+      set: (alertsByUser) => useAlertStore.setState({ alertsByUser: alertsByUser as ReturnType<typeof useAlertStore.getState>['alertsByUser'] }),
+    },
+    {
+      get: () => useTpSlStore.getState().configsByUser,
+      set: (configsByUser) => useTpSlStore.setState({ configsByUser: configsByUser as ReturnType<typeof useTpSlStore.getState>['configsByUser'] }),
+    },
+    {
+      get: () => {
+        const { templatesByUser, submissionsByUser } = useBasketStore.getState()
+        return { templatesByUser, submissionsByUser }
+      },
+      set: (saved) => useBasketStore.setState(saved as Pick<ReturnType<typeof useBasketStore.getState>, 'templatesByUser' | 'submissionsByUser'>),
     },
   ],
   setGuard: setDemoActive,

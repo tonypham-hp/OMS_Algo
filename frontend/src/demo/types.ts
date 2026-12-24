@@ -1,6 +1,7 @@
 import type { ExecutionReport, OrderEngine } from '@/mocks/engine'
 import type { MarketTape } from '@/mocks/marketTape'
 import type { MarketSimulator } from '@/mocks/simulator'
+import type { BasketLeg, BasketSubmission } from '@/baskets/basket'
 import type {
   ChildOrder,
   Execution,
@@ -43,6 +44,8 @@ export interface PlaceOrderParams {
   parameters: Record<string, number | string>
   /** Lô lẻ (1–99 CP, chỉ LO). */
   lot_type?: 'ROUND' | 'ODD'
+  /** Lệnh GTD (Đợt 12.4): hiệu lực tới ngày giao dịch thứ `tradingDays` kể từ ngày mô phỏng hiện tại. Không có là lệnh trong ngày. */
+  persistence?: { mode: 'GTD'; tradingDays: number }
   /** Lệnh này phải bị từ chối: lưu câu lỗi vào ctx.lastError thay vì dừng kịch bản. */
   expectError?: boolean
 }
@@ -105,6 +108,16 @@ export type DemoAction =
     }
   /** Bên đối ứng (mô phỏng) xác nhận / từ chối, hoặc hủy lệnh thỏa thuận. */
   | { type: 'confirmPutThrough' | 'rejectPutThrough' | 'cancelPutThrough'; params: { ref: string; expectError?: boolean } }
+  /** Đợt 12.2: tạo cảnh báo giá cho mã (`ref` là tên để các bước sau chỉ tới cảnh báo). */
+  | { type: 'alert'; params: { ref: string; symbol: string; operator: 'GTE' | 'LTE'; value: number } }
+  /** Đợt 12.2–12.3: xét cảnh báo với giá hiện tại như bộ chạy cảnh báo của app, kích hoạt thì đẩy thông báo. */
+  | { type: 'fireAlerts' }
+  /** Đợt 12.5: đặt TP/SL theo % giá vốn cho vị thế mẫu đầu tiên của tài khoản; `ref` trỏ tới vị thế (tài khoản-mã). */
+  | { type: 'tpsl'; params: { ref: string; tp_pct: number; sl_pct: number } }
+  /** Đợt 12.6: gửi một rổ lệnh. `ref` là mã rổ; mã lệnh từng lệnh trong rổ lưu ở `<ref>_L1`, `<ref>_L2`… */
+  | { type: 'basketSubmit'; params: { ref: string; name: string; legs: Array<Omit<BasketLeg, 'id'>> } }
+  /** Đợt 12.6: hủy cả rổ (chỉ lệnh còn hiệu lực). */
+  | { type: 'basketCancel'; params: { ref: string } }
 
 /** Dữ liệu riêng của một lần chạy kịch bản. */
 export interface DemoContext {
@@ -120,6 +133,8 @@ export interface DemoContext {
   missedReports: ExecutionReport[]
   /** Đếm để sinh mã khớp duy nhất cho báo khớp do kịch bản tạo. */
   matchSequence: number
+  /** Rổ lệnh đã gửi theo tên (Đợt 12.6). */
+  baskets: Record<string, BasketSubmission>
   /** Câu lỗi của thao tác gần nhất được chờ là bị từ chối (expectError). */
   lastError?: string | null
 }

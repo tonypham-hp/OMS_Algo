@@ -5,6 +5,8 @@ import { createEmptySeed } from './env'
 import { childrenOfRef, findChild, readState, requireChild, requireOrderId } from './state'
 import { useWorkspaceStore } from '@/store/workspace.store'
 import { withWorkspace } from '@/workspace/demoBridge'
+import { shiftTradingDays } from '@/rules/calendar'
+import { runDot12Action } from './dot12'
 import type { ChildRef, DemoAction, DemoContext, DemoEnv, PlaceOrderParams, WorkspaceDemoOp } from './types'
 
 // Mỗi loại action là một hàm gọi vào engine, bộ giả lập: không có logic nghiệp vụ ở đây,
@@ -28,8 +30,8 @@ function placeOrder(env: DemoEnv, ctx: DemoContext, params: PlaceOrderParams) {
     total_qty: params.total_qty,
     limit_price: params.limit_price,
     strategy_type: params.strategy_type,
-    persistence_mode: 'DAY',
-    valid_to: null,
+    persistence_mode: params.persistence ? 'GTD' : 'DAY',
+    valid_to: params.persistence ? shiftTradingDays(env.simulator.getState().trading_date, params.persistence.tradingDays) : null,
     parameters: toParameters(params.parameters),
     ...(params.lot_type === 'ODD' ? { lot_type: 'ODD' as const } : {}),
   }
@@ -161,6 +163,12 @@ export function runAction(env: DemoEnv, ctx: DemoContext, action: DemoAction) {
       return
     case 'note':
       return
+    case 'alert':
+    case 'fireAlerts':
+    case 'tpsl':
+    case 'basketSubmit':
+    case 'basketCancel':
+      return runDot12Action(env, ctx, action)
     case 'placeOrder':
       return placeOrder(env, ctx, action.params)
     case 'trade': {
