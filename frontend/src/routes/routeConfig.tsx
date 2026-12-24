@@ -24,6 +24,7 @@ const Workspace = lazy(() => import('@/pages/Workspace'))
 const PriceBoard = lazy(() => import('@/pages/PriceBoard'))
 const Alerts = lazy(() => import('@/pages/Alerts'))
 const Positions = lazy(() => import('@/pages/Positions'))
+const Baskets = lazy(() => import('@/pages/Baskets'))
 const Forbidden = lazy(() => import('@/pages/Forbidden'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
@@ -65,6 +66,8 @@ export const routes: RouteObject[] = [
               { path: '/mau-chien-luoc', element: page(StrategyTemplates) },
               { path: '/canh-bao', element: page(Alerts) },
               { path: '/vi-the', element: page(Positions) },
+              // Rổ lệnh (Đợt 12.6): gửi nhiều lệnh cùng lúc, theo dõi và hủy cả rổ.
+              { path: '/ro-lenh', element: page(Baskets) },
             ],
           },
           {

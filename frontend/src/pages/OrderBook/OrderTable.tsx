@@ -104,6 +104,17 @@ const OrderRow = memo(function OrderRow({
               )}
             </span>
           )}
+          {order.basket_id && (
+            <Link
+              to="/ro-lenh"
+              className="bg-status-info-bg text-status-info rounded px-1 font-mono text-[10px] leading-4 font-semibold hover:underline"
+              data-testid="basket-badge"
+              data-demo-id={`basket-badge-${order.parent_order_id}`}
+              title="Lệnh thuộc một rổ lệnh"
+            >
+              Rổ {order.basket_id}
+            </Link>
+          )}
           <span className="flex items-center gap-1.5">
             {order.symbol}
             <SymbolStatusBadge

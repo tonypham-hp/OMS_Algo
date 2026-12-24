@@ -1669,6 +1669,7 @@ export function createOrderEngine(options: EngineOptions = {}) {
       ...(request.template_id ? { template_id: request.template_id } : {}),
       ...(request.lot_type === 'ODD' ? { lot_type: 'ODD' as const } : {}),
       ...(request.derived_from_id ? { derived_from_id: request.derived_from_id } : {}),
+      ...(request.basket_id ? { basket_id: request.basket_id } : {}),
       version: 1,
       created_at: now,
       updated_at: now,

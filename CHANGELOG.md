@@ -4,6 +4,43 @@ Ghi các thay đổi đáng chú ý của frontend OMS Algo theo từng đợt p
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
 Bản 0.x là bản demo chạy với dữ liệu giả lập, chưa có backend.
 
+## [0.6.5-dev] - 2026-12-24 · Đợt 12.6: Rổ lệnh, demo tổng kết Đợt 12
+
+Thêm rổ lệnh (gửi nhiều lệnh cùng lúc, theo dõi từng lệnh, hủy cả rổ, lưu rổ mẫu) và kịch bản Demo 15 tổng kết Đợt 12.
+Đến đây Đợt 12 (12.1 → 12.6) đã đủ phạm vi. Vẫn giữ hậu tố `-dev`: bộ test đầy đủ (`test:all`, Playwright toàn bộ) chưa chạy trong đợt này,
+sẽ bỏ hậu tố khi chạy xong và đạt. Rổ lệnh tái dùng lệnh LO, GTD, PRO, lệnh có điều kiện sẵn có, không thêm loại lệnh mới. Không thêm thư viện.
+
+### Thêm
+- **`src/baskets/basket.ts`** (hàm thuần, không import UI): `createBasket`, `addLeg`/`removeLeg`/`updateLeg`, `validateBasket`,
+  `submitBasket` (và `submitBasketAsync` qua API), `summarizeBasket` (giá trị dự kiến, % khớp theo giá trị, đếm theo trạng thái),
+  `cancelBasket`/`cancelBasketAsync`, `toTemplate`/`basketFromTemplate`. Engine, API, đồng hồ đều được truyền vào.
+- **`src/baskets/basketStore.ts`**: mẫu rổ theo người dùng (localStorage `oms-basket-templates`); rổ đã gửi chỉ giữ trong phiên.
+- **`basket_id`** (tùy chọn) ở `ParentOrder` và `CreateOrderRequest`; engine ghi vào lệnh khi tạo.
+- **Trang `/ro-lenh`** (menu "Rổ lệnh"): soạn rổ (lệnh thường, PRO, GTD, Stop Limit, Take Profit), tổng giá trị dự kiến, lưu/tải/xóa mẫu,
+  gửi cả rổ, thẻ theo dõi từng lệnh (chờ, khớp một phần, khớp hết, bị từ chối, đã hủy) kèm lý do từ chối, nút "Hủy cả rổ".
+- **Sổ lệnh**: lệnh thuộc rổ có nhãn "Rổ <mã rổ>" (`data-testid="basket-badge"`) dẫn tới trang Rổ lệnh.
+- **Demo kịch bản 15** "Tổng kết Đợt 12" (13 bước): điều kiện dùng chung, cảnh báo giá, thông báo, lệnh GTD, PRO bị từ chối ngoài ATO/ATC,
+  TP/SL theo giá vốn, gửi rổ 4 lệnh (1 bị từ chối), khớp hết / một phần, hủy cả rổ, kết quả trên Vị thế và Sổ lệnh.
+  Thao tác mới của runner: `alert`, `fireAlerts`, `tpsl`, `basketSubmit`, `basketCancel`; `placeOrder` nhận `persistence` (GTD).
+
+### Sửa
+- **`src/demo/controller.ts`**: phiên Demo lưu và khôi phục thêm store cảnh báo, TP/SL, rổ lệnh (thoát Demo trả dữ liệu như cũ).
+- **`src/pages/Alerts/index.tsx`**: dòng cảnh báo có `data-demo-id` để Demo tô sáng.
+- **`src/config/navigation.test.ts`**, **`src/demo/scenarios.test.ts`**: thêm "Rổ lệnh", kịch bản 15.
+
+### Lưu ý
+- Lệnh trong rổ được gửi lần lượt, độc lập: lệnh bị từ chối (sai luật, sai phiên) không chặn lệnh khác; rổ sai hình thức (thiếu tên, KL không hợp lệ,
+  GTD thiếu ngày, quá 20 lệnh) thì không gửi gì.
+- Hủy rổ chỉ hủy lệnh còn hiệu lực; lệnh đã khớp hết hoặc đã kết thúc giữ nguyên, phần đã khớp của lệnh bị hủy được giữ.
+- % đã khớp của rổ tính theo giá trị ước tính (KL × giá của lệnh), không dùng giá khớp thực tế.
+- Mã rổ chỉ duy nhất trong một phiên làm việc (dữ liệu lệnh giả lập mất khi tải lại trang).
+
+### Tests
+- `src/baskets/basket.test.ts`: bảng gửi rổ N lệnh → trạng thái từng lệnh (hợp lệ, PRO sai phiên, sai bước giá, GTD, có điều kiện, khớp hết/một phần),
+  tổng quan rổ, hủy rổ (chỉ lệnh còn hiệu lực, lệnh đã khớp giữ nguyên, hủy lần hai, hủy lỗi một phần), bản bất đồng bộ, lưu/tải/ghi đè/xóa rổ mẫu.
+- `src/demo/scenarios.test.ts`: kịch bản 15 chạy headless, mọi điều kiện ĐẠT, hai lần chạy cho kết quả giống nhau.
+- `e2e/basket-demo.spec.ts`: 1 Playwright test: chạy kịch bản 15 từ đầu đến cuối, tới bước cuối thấy 3 lệnh mang nhãn Rổ trên Sổ lệnh.
+
 ## [0.6.4-dev] - 2026-12-23 · Đợt 12.5: Lệnh PRO, TP/SL theo giá vốn
 
 Thêm lệnh PRO (ưu tiên) theo gói luật và trang Vị thế với giá vốn trung bình, mức TP/SL tính từ giá vốn.

@@ -4,7 +4,7 @@ Hệ thống quản lý lệnh nâng cao (Advanced Order Management System) cho 
 Khách hàng và dealer đặt lệnh thuật toán (Stop, Stop Limit, Take Profit, Trailing Stop, OCO, Bracket, Iceberg, TWAP,
 VWAP, POV, HUNT). OMS tự chia thành lệnh con, gửi xuống Core, theo dõi khớp, xử lý lỗi và đối soát.
 
-> **Trạng thái:** bản demo frontend **v0.6.4-dev** ([CHANGELOG](CHANGELOG.md)): Đợt 12.5 – Lệnh PRO (ưu tiên), TP/SL theo giá vốn.
+> **Trạng thái:** bản demo frontend **v0.6.5-dev** ([CHANGELOG](CHANGELOG.md)): **Đợt 12 hoàn thành (12.1 → 12.6)**: mô hình điều kiện dùng chung, cảnh báo giá, trung tâm thông báo, lệnh GTD và lệnh phát sinh, lệnh PRO và TP/SL theo giá vốn, rổ lệnh. Kịch bản Demo 15 chạy lại toàn bộ luồng này.
 > Lệnh PRO chỉ đặt được trong ATO/ATC tại giá trần (mua) hoặc giá sàn (bán); trang Vị thế `/vi-the` hiện giá vốn trung bình,
 > mức TP/SL tính từ giá vốn và khoảng còn lại tới ngưỡng. Chạy độc lập bằng dữ liệu giả lập (MSW), có ghi chú "Dữ liệu demo" trên header. Backend chưa có code.
 
@@ -128,7 +128,7 @@ VWAP, POV, HUNT). OMS tự chia thành lệnh con, gửi xuống Core, theo dõi
 - **Chế độ Demo**: app tự chạy 6 kịch bản E2E (Iceberg, Stop → Iceberg, POV, HUNT, Core mất ACK, OMS sập) và 3 kịch bản
   luật KRX (sửa lệnh mất/giữ ưu tiên, lô lẻ khớp trong ATC, mã HNX sang HOSE ngày 28/12/2026), 3 kịch bản phiên đặc
   biệt (mã hạn chế khớp định kỳ 15 phút, tạm ngừng và giao dịch lại, thỏa thuận sau giờ 14:45–15:00) và kịch bản 13
-  "Dealer dùng bàn làm việc" (Đợt 10A).
+  "Dealer dùng bàn làm việc" (Đợt 10A), kịch bản 15 "Tổng kết Đợt 12" (điều kiện, cảnh báo, GTD, PRO, TP/SL, rổ lệnh).
   - Mỗi bước có chú thích, tô sáng phần tử liên quan và tự chấm điều kiện kiểm tra.
   - Chạy trên dữ liệu riêng; thoát thì dữ liệu của bạn trở về nguyên vẹn.
   - Cách bật ở mục [Chế độ Demo](#chế-độ-demo).
@@ -240,7 +240,7 @@ Cấu hình qua biến môi trường: xem `frontend/.env.example` (`VITE_API_BA
 ## Chế độ Demo
 
 App tự chạy 6 kịch bản E2E trong [TC-E2E.md](docs/test-cases/TC-E2E.md), 3 kịch bản luật KRX (Đợt 8A) và 3 kịch bản
-phiên đặc biệt (Đợt 8B) và kịch bản Bàn làm việc (Đợt 10A), để trình bày mà không phải thao tác tay.
+phiên đặc biệt (Đợt 8B), kịch bản Bàn làm việc (Đợt 10A) và kịch bản tổng kết Đợt 12 (kịch bản 15), để trình bày mà không phải thao tác tay.
 
 **Bật Demo:**
 - Đăng nhập `vanhanh` (vai trò Vận hành), bấm **▶ Demo** trên thanh trên cùng, chọn một kịch bản.
