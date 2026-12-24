@@ -1190,3 +1190,55 @@ Tab tới được; dịch bằng mũi tên; 0 vi phạm axe trong vùng `[data-
 - Trang **Vị thế** (`/vi-the`, quyền `place_order`): cột Giá vốn, Giá hiện tại, Lãi/lỗ, Chốt lời (mức giá + "Cần tăng … (x%)"),
   Cắt lỗ (mức giá + "Còn được giảm … (x%)"), hoặc "Đã chạm ngưỡng". Nút Đặt/Sửa TP/SL mở dialog có xem trước mức giá tính ra.
   Cấu hình lưu theo người dùng ở localStorage (`oms-tpsl`).
+
+## 29. Rổ lệnh và Demo tổng kết Đợt 12 (Đợt 12.6)
+
+### Rổ lệnh
+
+- Rổ là một nhóm lệnh đơn gửi cùng lúc, **không phải loại lệnh mới**: mỗi lệnh trong rổ là lệnh thường của hệ thống (`LIMIT`, `PRO`,
+  `STOP_LIMIT`, `TAKE_PROFIT`; hiệu lực `DAY` hoặc `GTD`) và đi qua đúng đường kiểm tra luật của engine như khi đặt riêng.
+  Lệnh của rổ mang `basket_id` (ngoài ERD, tùy chọn) ở `ParentOrder`.
+- Logic nằm ở `src/baskets/basket.ts`, toàn hàm thuần (engine, API, đồng hồ truyền vào, không import UI):
+
+| Hàm | Việc làm |
+|---|---|
+| `createBasket`, `addLeg`, `removeLeg`, `updateLeg` | Soạn rổ (bất biến); mã lệnh trong rổ L1, L2, … không dùng lại |
+| `validateBasket` | Kiểm hình thức: có tên, 1–20 lệnh, KL nguyên dương, giá > 0, có giá kích hoạt (lệnh điều kiện), GTD có ngày |
+| `submitBasket` / `submitBasketAsync` | Gửi từng lệnh độc lập; lệnh bị từ chối ghi câu lỗi, không chặn lệnh khác; rổ sai hình thức thì không gửi gì |
+| `summarizeBasket` | Trạng thái từng lệnh, tổng giá trị dự kiến, % đã khớp theo giá trị, số lệnh còn hiệu lực |
+| `cancelBasket` / `cancelBasketAsync` | Hủy lệnh còn hiệu lực; lệnh đã kết thúc giữ nguyên; lệnh hủy lỗi ghi vào `failed` |
+| `toTemplate`, `basketFromTemplate` | Lưu rổ làm mẫu, tạo rổ mới từ mẫu (mã rổ mới, sao chép từng lệnh) |
+
+- **Trạng thái một lệnh trong rổ** (`legStatus`): `WAITING` (chờ khớp), `PARTIAL` (khớp một phần), `FILLED` (khớp hết),
+  `REJECTED` (bị từ chối lúc gửi, không có lệnh trong sổ), `CANCELLED`, `EXPIRED`.
+- **Tổng quan rổ**: giá trị dự kiến = Σ KL × giá của các lệnh được nhận; % đã khớp = Σ (KL đã khớp × giá) / giá trị dự kiến.
+  Là số ước tính theo giá đặt lệnh, không dùng giá khớp thực tế.
+- **Hủy rổ**: một thao tác, chỉ hủy lệnh ở trạng thái ACTIVE, PARTIALLY_EXECUTED, PAUSED_USER, PAUSED_SYSTEM. Lệnh đã khớp hết giữ nguyên;
+  lệnh khớp một phần bị hủy giữ phần đã khớp.
+- **Mẫu**: `src/baskets/basketStore.ts`, theo người dùng, localStorage `oms-basket-templates`. Trùng tên (không phân biệt hoa thường) thì ghi đè.
+  Rổ đã gửi chỉ giữ trong phiên (lệnh giả lập mất khi tải lại trang).
+- **Giao diện** (`/ro-lenh`, quyền `place_order`, menu "Rổ lệnh"): khung soạn rổ (thêm lệnh, bảng lệnh, tổng giá trị, tải/lưu mẫu, Gửi cả rổ);
+  mục "Rổ đã gửi" có thẻ cho mỗi rổ (tổng giá trị, thanh % khớp, đếm theo trạng thái, bảng từng lệnh kèm lý do từ chối và liên kết tới lệnh,
+  nút Hủy cả rổ). Sổ lệnh hiện nhãn "Rổ <mã rổ>" (`data-testid="basket-badge"`) ở lệnh thuộc rổ.
+
+### Demo kịch bản 15: tổng kết Đợt 12
+
+Kịch bản (`src/demo/scenarios/dot12Summary.ts`, 13 bước, tự chạy có chờ giữa các bước như các kịch bản khác) đi qua cả Đợt 12:
+
+| Bước | Nội dung | Đợt |
+|---|---|---|
+| 1 | Giới thiệu mô hình điều kiện dùng chung (màn Cảnh báo) | 12.1 |
+| 2–3 | Tạo cảnh báo "Giá FPT ≥ 119.000", thị trường khớp tới ngưỡng | 12.2 |
+| 4 | Cảnh báo kích hoạt một lần, thông báo vào chuông | 12.3 |
+| 5 | Đặt lệnh GTD (hiệu lực tới ngày giao dịch thứ 3) | 12.4 |
+| 6 | Lệnh PRO bị từ chối vì đang phiên khớp liên tục (chỉ ATO, ATC) | 12.5 |
+| 7 | TP 15%, SL 7% theo giá vốn trên màn Vị thế | 12.5 |
+| 8 | Gửi rổ 4 lệnh: 3 được nhận, lệnh PRO bị từ chối | 12.6 |
+| 9–10 | Một lệnh khớp hết, một lệnh khớp một phần; % khớp theo giá trị | 12.6 |
+| 11 | Hủy cả rổ: chỉ lệnh còn hiệu lực bị hủy | 12.6 |
+| 12–13 | Xem lại Vị thế, rồi Sổ lệnh với nhãn Rổ (bước cuối) | 12.5–12.6 |
+
+- Thao tác mới của runner (`src/demo/dot12.ts`): `alert`, `fireAlerts` (xét cảnh báo như `useAlertRunner`), `tpsl`, `basketSubmit`, `basketCancel`;
+  `placeOrder` nhận `persistence: { mode: 'GTD', tradingDays }`. Dữ liệu tạo ra có tiền tố `demo-` / `BK-DEMO` để dọn khi Làm lại.
+- Phiên Demo lưu và khôi phục thêm store cảnh báo, TP/SL, rổ lệnh (cạnh thông báo), nên thoát Demo trả dữ liệu như cũ.
+- Vị thế mẫu là dữ liệu cố định: lệnh khớp trong rổ không đổi giá vốn; kịch bản chỉ cấu hình TP/SL trên vị thế đầu tiên của tài khoản đặt lệnh.
