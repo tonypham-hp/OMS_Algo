@@ -7,6 +7,7 @@ import {
   addLeg,
   basketFromTemplate,
   cancelBasket,
+  cancelBasketAsync,
   createBasket,
   estimateBasketValue,
   legRequest,
@@ -14,6 +15,7 @@ import {
   nextLegId,
   removeLeg,
   submitBasket,
+  submitBasketAsync,
   summarizeBasket,
   toTemplate,
   updateLeg,
@@ -246,6 +248,19 @@ describe('rổ lệnh: gửi, theo dõi trạng thái và hủy trên engine', (
   it('gửi rổ sai hình thức: không gửi lệnh nào', () => {
     expect(() => submit(basketOf([lo('FPT', 118_000, 0)]))).toThrow('Khối lượng phải là số nguyên dương')
     expect(env.engine.listOrders()).toHaveLength(0)
+  })
+
+  it('gửi và hủy qua API bất đồng bộ cho cùng kết quả như bản đồng bộ', async () => {
+    const basket = basketOf([lo('FPT', 118_000, 100), lo('FPT', 126_200, 100, { strategy_type: 'PRO' }), lo('HPG', 27_000, 1_000)])
+    const submission = await submitBasketAsync(basket, (request) => Promise.resolve(env.engine.createOrder(request, env.userId)), '2026-11-12T10:00:00')
+    env.simulator.advance(3)
+    expect(statuses(submission)).toEqual(['WAITING', 'REJECTED', 'WAITING'])
+    expect(submission.legs.map((outcome) => outcome.leg.id)).toEqual(['L1', 'L2', 'L3'])
+
+    const result = await cancelBasketAsync(submission, env.engine.listOrders(), (id) => Promise.resolve(env.engine.cancelOrder(id, env.userId)))
+    env.simulator.advance(5)
+    expect(result.cancelled).toHaveLength(2)
+    expect(statuses(submission)).toEqual(['CANCELLED', 'REJECTED', 'CANCELLED'])
   })
 
   it('legStatus: không có lệnh trong engine thì coi là bị từ chối', () => {

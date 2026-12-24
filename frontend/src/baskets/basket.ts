@@ -145,22 +145,47 @@ export function legRequest(basket: Pick<Basket, 'id' | 'account_no'>, leg: Baske
 }
 
 export type SubmitOrderFn = (request: CreateOrderRequest) => { parent_order_id: string }
+export type SubmitOrderAsyncFn = (request: CreateOrderRequest) => Promise<{ parent_order_id: string }>
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+function assertValid(basket: Basket) {
+  const issues = validateBasket(basket)
+  if (issues.length > 0) throw new Error(issues[0].message)
+}
+
+function toSubmission(basket: Basket, legs: LegOutcome[], submittedAt: string): BasketSubmission {
+  return { basket_id: basket.id, name: basket.name, account_no: basket.account_no, submitted_at: submittedAt, legs }
+}
 
 /**
  * Gửi cả rổ. Từng lệnh được gửi độc lập: lệnh bị từ chối không chặn các lệnh còn lại, câu lỗi được ghi vào kết quả.
  * Rổ sai hình thức (validateBasket) thì không gửi gì và báo lỗi.
  */
 export function submitBasket(basket: Basket, submit: SubmitOrderFn, submittedAt: string): BasketSubmission {
-  const issues = validateBasket(basket)
-  if (issues.length > 0) throw new Error(issues[0].message)
+  assertValid(basket)
   const legs = basket.legs.map((leg): LegOutcome => {
     try {
       return { leg, order_id: submit(legRequest(basket, leg)).parent_order_id, error: null }
     } catch (error) {
-      return { leg, order_id: null, error: error instanceof Error ? error.message : String(error) }
+      return { leg, order_id: null, error: messageOf(error) }
     }
   })
-  return { basket_id: basket.id, name: basket.name, account_no: basket.account_no, submitted_at: submittedAt, legs }
+  return toSubmission(basket, legs, submittedAt)
+}
+
+/** Như submitBasket nhưng gửi qua API (bất đồng bộ), lần lượt từng lệnh theo thứ tự trong rổ. */
+export async function submitBasketAsync(basket: Basket, submit: SubmitOrderAsyncFn, submittedAt: string): Promise<BasketSubmission> {
+  assertValid(basket)
+  const legs: LegOutcome[] = []
+  for (const leg of basket.legs) {
+    try {
+      legs.push({ leg, order_id: (await submit(legRequest(basket, leg))).parent_order_id, error: null })
+    } catch (error) {
+      legs.push({ leg, order_id: null, error: messageOf(error) })
+    }
+  }
+  return toSubmission(basket, legs, submittedAt)
 }
 
 // ===== Theo dõi =====
@@ -263,7 +288,31 @@ export function cancelBasket(
       cancel(outcome.order_id)
       result.cancelled.push(outcome.order_id)
     } catch (error) {
-      result.failed.push({ order_id: outcome.order_id, message: error instanceof Error ? error.message : String(error) })
+      result.failed.push({ order_id: outcome.order_id, message: messageOf(error) })
+    }
+  }
+  return result
+}
+
+/** Như cancelBasket nhưng hủy qua API (bất đồng bộ). */
+export async function cancelBasketAsync(
+  submission: BasketSubmission,
+  orders: ReadonlyArray<ParentOrder>,
+  cancel: (orderId: string) => Promise<unknown>,
+): Promise<CancelBasketResult> {
+  const byId = new Map(orders.map((order) => [order.parent_order_id, order]))
+  const result: CancelBasketResult = { cancelled: [], skipped: [], failed: [] }
+  for (const outcome of submission.legs) {
+    if (outcome.order_id === null) continue
+    if (!isLegCancellable(byId.get(outcome.order_id))) {
+      result.skipped.push(outcome.order_id)
+      continue
+    }
+    try {
+      await cancel(outcome.order_id)
+      result.cancelled.push(outcome.order_id)
+    } catch (error) {
+      result.failed.push({ order_id: outcome.order_id, message: messageOf(error) })
     }
   }
   return result
