@@ -23,8 +23,13 @@ import { SESSION_LABELS } from '@/config/hose'
 import { getPriceColor, getPriceLevel, PRICE_COLOR, priceChipClass } from '@/config/priceColors'
 import { PERSISTENCE_LABELS, STRATEGIES, STRATEGY_TYPES } from '@/config/strategies'
 import { getTemplate, type StrategyTemplate } from '@/config/strategyTemplates'
+import { RiskNotice } from '@/components/risk/RiskNotice'
+import { RiskUsagePanel } from '@/components/risk/RiskUsagePanel'
 import { useCreateOrder } from '@/hooks/useOrders'
 import { useOrderRules } from '@/hooks/useSystemConfig'
+import { riskOrderFromForm } from '@/risk/riskOrder'
+import { measureRiskUsage, runRiskChecks } from '@/risk/runRiskChecks'
+import { useRiskContext } from '@/risk/useRiskContext'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/auth.store'
@@ -127,6 +132,13 @@ export function OrderTicket({ embedded = false, onDraftChange, sideRequest = nul
   const tradingDate = useMarketStore((state) => state.trading_date)
   const quoteRules = quote ? rulesForQuote(quote, tradingDate) : null
   const symbolSession = useMarketStore((state) => sessionForQuote(quote, state))
+  // Bộ kiểm tra rủi ro (Đợt 13.2): chạy sau khi form hợp lệ về luật, chặn gửi khi vượt hạn mức, cảnh báo khi sắp chạm.
+  const riskContext = useRiskContext(values.account_no, values.symbol ? [values.symbol] : [])
+  const riskOrder = riskOrderFromForm(values, quote?.last_price)
+  const riskReport = riskContext && riskOrder ? runRiskChecks(riskOrder, riskContext) : null
+  const riskUsage =
+    riskReport?.results ?? (riskContext && values.account_no && values.symbol ? measureRiskUsage(values.account_no, values.symbol, riskContext) : null)
+  const riskBlocked = riskReport?.blocked ?? false
   const tickBase = typeof values.limit_price === 'number' && values.limit_price > 0 ? values.limit_price : quote?.last_price
 
   // Mẫu chiến lược: chỉ điền sẵn loại lệnh và tham số, người dùng vẫn sửa được mọi ô, form vẫn kiểm tra như cũ.
@@ -281,7 +293,9 @@ export function OrderTicket({ embedded = false, onDraftChange, sideRequest = nul
         <form
           noValidate
           className="flex flex-col gap-4"
-          onSubmit={handleSubmit((submitted) => setPendingValues(submitted))}
+          onSubmit={handleSubmit((submitted) => {
+            if (!riskBlocked) setPendingValues(submitted)
+          })}
         >
           <TemplateStrip
             templates={templates}
@@ -567,7 +581,11 @@ export function OrderTicket({ embedded = false, onDraftChange, sideRequest = nul
             </p>
           )}
 
-          <Button type="submit">Đặt lệnh</Button>
+          {riskReport && <RiskNotice id="risk-failures" failures={riskReport.failures} warnings={riskReport.warnings} />}
+          <Button type="submit" disabled={riskBlocked} aria-describedby={riskBlocked ? 'risk-failures' : undefined}>
+            Đặt lệnh
+          </Button>
+          {riskUsage && <RiskUsagePanel results={riskUsage} scope={values.symbol ? `${values.symbol} · ${values.account_no}` : undefined} />}
         </form>
 
         <ConfirmDialog
