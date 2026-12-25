@@ -150,3 +150,29 @@ export function checkMaxOpenOrdersPerAccount(order: RiskOrder, ctx: RiskContext)
     params: { account: order.account_no, count, max },
   }))
 }
+
+/** Tiền đang bị các lệnh mua đang mở giữ lại: phần còn lại chưa khớp × giá (giá giới hạn, không có thì giá khớp gần nhất). */
+export function reservedCash(accountNo: string, ctx: RiskContext): number {
+  return openOrdersOf({ account_no: accountNo }, ctx)
+    .filter((item) => item.side === 'BUY')
+    .reduce((sum, item) => sum + remainingQty(item) * priceOfOpenOrder(item, ctx), 0)
+}
+
+/**
+ * Luật 5: sức mua. Lệnh mua cần giá trị lệnh cộng tiền đã bị lệnh mua đang treo giữ, không vượt tiền khả dụng.
+ * Lệnh bán không dùng sức mua nên luôn đạt. Chưa tính phí giao dịch và tiền chờ về (chưa có dữ liệu).
+ */
+export function checkBuyingPower(order: RiskOrder, ctx: RiskContext): RiskCheckResult {
+  const reserved = reservedCash(order.account_no, ctx)
+  const available = Math.max(0, ctx.availableCash)
+  if (order.side === 'SELL') {
+    return { rule: 'BUYING_POWER', status: 'pass', used: reserved, limit: available, ratio: available > 0 ? reserved / available : 0, violation: null }
+  }
+  const value = orderValue(order)
+  const required = reserved + value
+  return evaluateUsage('BUYING_POWER', required, available, ctx.limits.warnRatio, () => ({
+    code: 'RISK_BUYING_POWER',
+    field: 'account',
+    params: { value, reserved, required, available },
+  }))
+}
