@@ -66,3 +66,21 @@ export function checkMaxOrderValue(order: RiskOrder, ctx: RiskContext): RiskChec
     params: { value, max },
   }))
 }
+
+/**
+ * Luật 2: KL của một mã, cộng dồn lệnh mới với phần còn lại chưa khớp của các lệnh đang mở cùng tài khoản, cùng mã,
+ * cùng chiều. Hai chiều ngược nhau không cộng dồn vì không làm tăng rủi ro cùng một phía.
+ */
+export function checkMaxSymbolQty(order: RiskOrder, ctx: RiskContext): RiskCheckResult {
+  const open = openOrdersOf(order, ctx)
+    .filter((item) => item.symbol === order.symbol && item.side === order.side)
+    .reduce((sum, item) => sum + remainingQty(item), 0)
+  const qty = Number.isFinite(order.qty) && order.qty > 0 ? order.qty : 0
+  const total = open + qty
+  const max = ctx.limits.maxQtyPerSymbol
+  return evaluateUsage('MAX_SYMBOL_QTY', total, max, ctx.limits.warnRatio, () => ({
+    code: 'RISK_MAX_SYMBOL_QTY',
+    field: 'qty',
+    params: { symbol: order.symbol, qty, open, total, max },
+  }))
+}
