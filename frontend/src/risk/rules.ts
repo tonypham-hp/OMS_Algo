@@ -84,3 +84,44 @@ export function checkMaxSymbolQty(order: RiskOrder, ctx: RiskContext): RiskCheck
     params: { symbol: order.symbol, qty, open, total, max },
   }))
 }
+
+const priceOfPosition = (position: { symbol: string; avg_cost: number }, ctx: RiskContext): number =>
+  ctx.prices[position.symbol] ?? position.avg_cost
+
+/** Tổng danh mục của tài khoản: giá trị thị trường của các vị thế cộng tiền khả dụng. */
+export function portfolioValue(accountNo: string, ctx: RiskContext): number {
+  const positions = ctx.positions
+    .filter((position) => position.account_no === accountNo)
+    .reduce((sum, position) => sum + position.qty * priceOfPosition(position, ctx), 0)
+  return positions + Math.max(0, ctx.availableCash)
+}
+
+/**
+ * Luật 3: tỷ trọng của mã trên tổng danh mục SAU lệnh mua, tính cả vị thế đang giữ và phần mua còn treo.
+ * Mua bằng tiền không làm đổi tổng danh mục (tiền khả dụng chuyển thành cổ phiếu) nên mẫu số giữ nguyên;
+ * mẫu số không bao giờ nhỏ hơn giá trị vị thế sau lệnh để tỷ trọng không vượt 100%. Lệnh bán chỉ làm giảm
+ * tỷ trọng nên không bao giờ vi phạm: báo mức hiện tại để hiển thị.
+ */
+export function checkPositionConcentration(order: RiskOrder, ctx: RiskContext): RiskCheckResult {
+  const held = ctx.positions.find((position) => position.account_no === order.account_no && position.symbol === order.symbol)?.qty ?? 0
+  const pendingBuy = openOrdersOf(order, ctx)
+    .filter((item) => item.symbol === order.symbol && item.side === 'BUY')
+    .reduce((sum, item) => sum + remainingQty(item), 0)
+  const qty = Number.isFinite(order.qty) && order.qty > 0 ? order.qty : 0
+  const price = Number.isFinite(order.price) && order.price > 0 ? order.price : (ctx.prices[order.symbol] ?? 0)
+  const nav = portfolioValue(order.account_no, ctx)
+  const max = ctx.limits.maxConcentrationPct
+
+  const symbolQty = order.side === 'BUY' ? held + pendingBuy + qty : held
+  const value = symbolQty * price
+  const denominator = Math.max(nav, value)
+  const used = denominator > 0 ? (value / denominator) * 100 : 0
+  const rounded = Math.round(used * 100) / 100
+
+  if (order.side === 'SELL') return { rule: 'POSITION_CONCENTRATION', status: 'pass', used: rounded, limit: max, ratio: max > 0 ? rounded / max : 0, violation: null }
+  return evaluateUsage('POSITION_CONCENTRATION', rounded, max, ctx.limits.warnRatio, () => ({
+    code: 'RISK_POSITION_CONCENTRATION',
+    field: 'qty',
+    params: { symbol: order.symbol, used: rounded, max, value },
+  }))
+}
