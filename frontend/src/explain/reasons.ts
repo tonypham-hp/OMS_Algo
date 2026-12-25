@@ -444,6 +444,31 @@ export const RULE_REASONS: Record<RuleCode, (p: RuleParams) => string> = {
   PRO_ROUND_LOT_ONLY: (p) => `Lệnh PRO chỉ nhận lô chẵn (bội số ${num(p.lot)} CP), không đặt lô lẻ.`,
   PRO_PRICE_NOT_PRIORITY: (p) =>
     `Lệnh PRO ${p.side === 'BUY' ? 'mua phải đặt tại giá trần' : 'bán phải đặt tại giá sàn'} ${num(p.expected)} (đang nhập ${num(p.price)}).`,
+  // Bộ kiểm tra rủi ro (Đợt 13.1). `near` = 1: chưa vượt nhưng đã dùng quá ngưỡng cảnh báo (`pct` % hạn mức).
+  RISK_MAX_ORDER_VALUE: (p) =>
+    p.near
+      ? `Giá trị lệnh ${num(p.value)} đ đã dùng ${num(p.pct)}% hạn mức ${num(p.max)} đ/lệnh.`
+      : `Giá trị lệnh ${num(p.value)} đ vượt hạn mức tối đa ${num(p.max)} đ/lệnh.`,
+  RISK_MAX_SYMBOL_QTY: (p) =>
+    p.near
+      ? `Khối lượng ${p.symbol} cộng dồn ${num(p.total)} CP (kể cả ${num(p.open)} CP lệnh đang mở), đã dùng ${num(p.pct)}% hạn mức ${num(p.max)} CP/mã.`
+      : `Khối lượng ${p.symbol} cộng dồn ${num(p.total)} CP (lệnh này ${num(p.qty)} CP, lệnh đang mở ${num(p.open)} CP) vượt hạn mức ${num(p.max)} CP/mã.`,
+  RISK_POSITION_CONCENTRATION: (p) =>
+    p.near
+      ? `Tỷ trọng ${p.symbol} sau lệnh là ${num(p.used)}% danh mục, đã dùng ${num(p.pct)}% hạn mức ${num(p.max)}%.`
+      : `Tỷ trọng ${p.symbol} sau lệnh là ${num(p.used)}% danh mục, vượt hạn mức tập trung ${num(p.max)}% (giá trị vị thế ${num(p.value)} đ).`,
+  RISK_MAX_OPEN_ORDERS_SYMBOL: (p) =>
+    p.near
+      ? `Mã ${p.symbol} sẽ có ${num(p.count)} lệnh đang mở, đã dùng ${num(p.pct)}% hạn mức ${num(p.max)} lệnh/mã.`
+      : `Mã ${p.symbol} sẽ có ${num(p.count)} lệnh đang mở khi tính cả lệnh này, vượt hạn mức ${num(p.max)} lệnh/mã.`,
+  RISK_MAX_OPEN_ORDERS_ACCOUNT: (p) =>
+    p.near
+      ? `Tài khoản ${p.account} sẽ có ${num(p.count)} lệnh đang mở, đã dùng ${num(p.pct)}% hạn mức ${num(p.max)} lệnh/tài khoản.`
+      : `Tài khoản ${p.account} sẽ có ${num(p.count)} lệnh đang mở khi tính cả lệnh này, vượt hạn mức ${num(p.max)} lệnh/tài khoản.`,
+  RISK_BUYING_POWER: (p) =>
+    p.near
+      ? `Lệnh mua cần ${num(p.required)} đ, đã dùng ${num(p.pct)}% sức mua khả dụng ${num(p.available)} đ.`
+      : `Không đủ sức mua: lệnh này ${num(p.value)} đ cộng ${num(p.reserved)} đ đang treo ở lệnh mua khác, cần ${num(p.required)} đ, khả dụng ${num(p.available)} đ.`,
 }
 
 export function ruleMessage(violation: Pick<RuleViolation, 'code' | 'params'>): string {

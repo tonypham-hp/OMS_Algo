@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { RiskNotice } from '@/components/risk/RiskNotice'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { PERSISTENCE_LABELS, SIDE_LABELS, STRATEGIES } from '@/config/strategies'
 import { formatNumber } from '@/lib/format'
@@ -21,6 +22,7 @@ import {
   type BasketStrategy,
   type BasketTemplate,
 } from '@/baskets/basket'
+import type { BasketRiskReport } from '@/risk/runRiskChecks'
 import type { Side } from '@/types'
 
 const SELECT_CLASS =
@@ -59,6 +61,10 @@ interface BasketComposerProps {
   busy: boolean
   /** Lỗi gửi rổ (nếu có), hiện ngay trên nút Gửi. */
   submitError: string | null
+  /** Kết quả kiểm tra rủi ro của các chân (cùng thứ tự với `riskLegs`); null khi chưa đủ dữ liệu. */
+  risk: BasketRiskReport | null
+  /** Các chân của rổ đủ dữ liệu để kiểm tra rủi ro, theo đúng thứ tự trong `risk.legs`. */
+  riskLegs: BasketLeg[]
   onChange: (basket: Basket) => void
   onSubmit: () => void
   onSaveTemplate: () => void
@@ -73,6 +79,8 @@ export function BasketComposer({
   templates,
   busy,
   submitError,
+  risk,
+  riskLegs,
   onChange,
   onSubmit,
   onSaveTemplate,
@@ -270,6 +278,20 @@ export function BasketComposer({
           </Table>
         )}
 
+        {risk && (
+          <div className="flex flex-col gap-2" data-demo-id="basket-risk">
+            {risk.legs.map((report, index) => (
+              <RiskNotice
+                key={riskLegs[index]?.id ?? index}
+                id={report.blocked ? `basket-risk-${riskLegs[index]?.id}` : undefined}
+                prefix={`Lệnh #${riskLegs[index]?.id} ${riskLegs[index]?.symbol}`}
+                failures={report.failures}
+                warnings={report.warnings}
+              />
+            ))}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm">
             Tổng giá trị dự kiến:{' '}
@@ -283,7 +305,7 @@ export function BasketComposer({
             <Button type="button" variant="outline" disabled={basket.legs.length === 0 || basket.name.trim() === ''} data-demo-id="basket-save-template" onClick={onSaveTemplate}>
               Lưu làm mẫu
             </Button>
-            <Button type="button" disabled={busy} data-demo-id="basket-submit" onClick={onSubmit}>
+            <Button type="button" disabled={busy || (risk?.blocked ?? false)} data-demo-id="basket-submit" onClick={onSubmit}>
               {busy ? 'Đang gửi...' : 'Gửi cả rổ'}
             </Button>
           </div>
