@@ -187,6 +187,13 @@ export type RuleCode =
   | 'PRO_SESSION_NOT_ALLOWED'
   | 'PRO_ROUND_LOT_ONLY'
   | 'PRO_PRICE_NOT_PRIORITY'
+  // Bộ kiểm tra rủi ro trước khi gửi lệnh (Đợt 13.1, src/risk/). `severity: 'warn'` là sắp chạm hạn mức.
+  | 'RISK_MAX_ORDER_VALUE'
+  | 'RISK_MAX_SYMBOL_QTY'
+  | 'RISK_POSITION_CONCENTRATION'
+  | 'RISK_MAX_OPEN_ORDERS_SYMBOL'
+  | 'RISK_MAX_OPEN_ORDERS_ACCOUNT'
+  | 'RISK_BUYING_POWER'
 
 export type RuleField = 'symbol' | 'orderType' | 'price' | 'qty' | 'account' | 'session'
 
