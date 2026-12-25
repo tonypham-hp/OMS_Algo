@@ -103,12 +103,14 @@ export function portfolioValue(accountNo: string, ctx: RiskContext): number {
  * tỷ trọng nên không bao giờ vi phạm: báo mức hiện tại để hiển thị.
  */
 export function checkPositionConcentration(order: RiskOrder, ctx: RiskContext): RiskCheckResult {
-  const held = ctx.positions.find((position) => position.account_no === order.account_no && position.symbol === order.symbol)?.qty ?? 0
+  const heldPosition = ctx.positions.find((position) => position.account_no === order.account_no && position.symbol === order.symbol)
+  const held = heldPosition?.qty ?? 0
   const pendingBuy = openOrdersOf(order, ctx)
     .filter((item) => item.symbol === order.symbol && item.side === 'BUY')
     .reduce((sum, item) => sum + remainingQty(item), 0)
   const qty = Number.isFinite(order.qty) && order.qty > 0 ? order.qty : 0
-  const price = Number.isFinite(order.price) && order.price > 0 ? order.price : (ctx.prices[order.symbol] ?? 0)
+  // Giá định giá: giá lệnh, không có thì giá khớp gần nhất, không có nữa thì giá vốn của vị thế đang giữ.
+  const price = Number.isFinite(order.price) && order.price > 0 ? order.price : (ctx.prices[order.symbol] ?? heldPosition?.avg_cost ?? 0)
   const nav = portfolioValue(order.account_no, ctx)
   const max = ctx.limits.maxConcentrationPct
 
