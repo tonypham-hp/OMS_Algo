@@ -4,6 +4,24 @@ Ghi các thay đổi đáng chú ý của frontend OMS Algo theo từng đợt p
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
 Bản 0.x là bản demo chạy với dữ liệu giả lập, chưa có backend.
 
+## [0.7.1-dev] - 2026-12-25 · Đợt 13.1+13.2: Bộ kiểm tra rủi ro (hàm thuần) và gắn vào UI
+
+Thêm lớp kiểm tra rủi ro chạy sau các kiểm tra hợp lệ sẵn có và trước khi gửi lệnh. Không thay thế validate hiện có. Không thêm thư viện.
+
+### Thêm
+- `src/risk/` (hàm thuần, hạn mức là tham số): 5 luật (giá trị lệnh tối đa; KL tối đa theo mã cộng dồn lệnh đang mở; tập trung vị thế theo % danh mục;
+  số lệnh đang mở theo mã và theo tài khoản; sức mua có trừ lệnh mua đang treo) và hàm tổng hợp `runRiskChecks` (chạy hết các luật, gom mọi lý do).
+  `runBasketRiskChecks` kiểm tra cả rổ, các chân cộng dồn vào nhau.
+- 6 mã lý do `RISK_*` trong `RuleCode` và câu tiếng Việt trong `RULE_REASONS` (src/explain): dùng chung hệ mã lý do, không có hệ mã riêng.
+- Form Đặt lệnh và Rổ lệnh: không đạt thì hiện lý do và chặn gửi; dùng quá 80% hạn mức thì cảnh báo vàng nhưng vẫn gửi được.
+  Khu "Tình trạng hạn mức" ở gần form hiện % đã dùng của từng hạn mức.
+- Hạn mức mặc định cố định tạm thời ở `src/risk/defaultLimits.ts` (màn cấu hình và phân quyền làm ở Đợt 13.4).
+
+### Giới hạn đã biết
+- Chưa có dịch vụ số dư: tiền khả dụng là số mẫu chung cho mọi tài khoản demo, không giảm khi lệnh khớp. Sức mua chỉ trừ lệnh mua đang treo, chưa tính phí và tiền chờ về.
+- Kiểm tra nằm ở giao diện (form, rổ); engine giả lập chưa chặn theo hạn mức. Demo (runner) đặt lệnh thẳng vào engine nên không đi qua lớp này.
+- Vẫn giữ hậu tố `-dev`: `test:all` và Playwright toàn bộ chưa chạy trong đợt này.
+
 ## [0.6.5-dev] - 2026-12-24 · Đợt 12.6: Rổ lệnh, demo tổng kết Đợt 12
 
 Thêm rổ lệnh (gửi nhiều lệnh cùng lúc, theo dõi từng lệnh, hủy cả rổ, lưu rổ mẫu) và kịch bản Demo 15 tổng kết Đợt 12.
