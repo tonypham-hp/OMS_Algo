@@ -1242,3 +1242,40 @@ Kịch bản (`src/demo/scenarios/dot12Summary.ts`, 13 bước, tự chạy có 
   `placeOrder` nhận `persistence: { mode: 'GTD', tradingDays }`. Dữ liệu tạo ra có tiền tố `demo-` / `BK-DEMO` để dọn khi Làm lại.
 - Phiên Demo lưu và khôi phục thêm store cảnh báo, TP/SL, rổ lệnh (cạnh thông báo), nên thoát Demo trả dữ liệu như cũ.
 - Vị thế mẫu là dữ liệu cố định: lệnh khớp trong rổ không đổi giá vốn; kịch bản chỉ cấu hình TP/SL trên vị thế đầu tiên của tài khoản đặt lệnh.
+
+## 30. Bộ kiểm tra rủi ro trước khi gửi lệnh (Đợt 13.1 + 13.2)
+
+Lớp kiểm tra BỔ SUNG, chạy sau các kiểm tra hợp lệ đã có (zod và `orderSchema`, `src/rules/validate`, `validateBasket`) và trước khi cho gửi.
+Engine giả lập vẫn kiểm tra lệnh khi nhận như cũ.
+
+### 30.1 Logic (`src/risk/`, 100% hàm thuần)
+
+| Luật | Hàm | Mức đã dùng | Mã lý do |
+|---|---|---|---|
+| Giá trị lệnh tối đa | `checkMaxOrderValue` | KL × giá | `RISK_MAX_ORDER_VALUE` |
+| KL tối đa theo mã | `checkMaxSymbolQty` | KL mới + phần còn lại của lệnh đang mở cùng tài khoản, mã, chiều | `RISK_MAX_SYMBOL_QTY` |
+| Tập trung vị thế | `checkPositionConcentration` | giá trị mã sau lệnh mua / (vị thế + tiền khả dụng), % | `RISK_POSITION_CONCENTRATION` |
+| Số lệnh đang mở theo mã | `checkMaxOpenOrdersPerSymbol` | số lệnh đang mở cùng mã + lệnh mới | `RISK_MAX_OPEN_ORDERS_SYMBOL` |
+| Số lệnh đang mở theo tài khoản | `checkMaxOpenOrdersPerAccount` | số lệnh đang mở của tài khoản + lệnh mới | `RISK_MAX_OPEN_ORDERS_ACCOUNT` |
+| Sức mua | `checkBuyingPower` | giá trị lệnh mua + tiền các lệnh mua đang treo | `RISK_BUYING_POWER` |
+
+- Mỗi luật nhận (lệnh mới, ngữ cảnh gồm lệnh đang mở, vị thế, giá, tiền khả dụng, hạn mức) và trả `RiskCheckResult`: `status` (`pass` / `warn` / `fail`), mức đã dùng, hạn mức, tỷ lệ và `RuleViolation`.
+  Mã lý do là `RuleCode` (src/rules/types.ts), câu tiếng Việt ở `RULE_REASONS` (src/explain/reasons.ts); `severity: 'error'` là không đạt, `'warn'` là sắp chạm hạn mức.
+- Hạn mức (`RiskLimits`) là tham số: tiền, %, số lượng, `warnRatio`. Không có số viết cứng trong logic. Giá trị mặc định tạm thời ở `src/risk/defaultLimits.ts`.
+- Biên: `used > limit` mới là không đạt (đúng bằng hạn mức vẫn đạt). `used / limit > warnRatio` (mặc định 0,8) mà chưa vượt là cảnh báo.
+- Lệnh mở là lệnh ACTIVE, PARTIALLY_EXECUTED, PAUSED_USER, PAUSED_SYSTEM, CANCEL_PENDING. Lệnh bán không dùng sức mua và không làm vượt tập trung.
+- `runRiskChecks` chạy tuần tự mọi luật và GOM HẾT kết quả (không dừng ở luật không đạt đầu tiên): người dùng thấy đủ các hạn mức đang vượt trong một lần,
+  cảnh báo của các luật sau vẫn hiện, và các luật thuần nên chạy hết không tốn gì. Một luật không đạt là `blocked`.
+- `runBasketRiskChecks`: các chân đã đạt được cộng dồn vào lệnh đang mở của chân sau; chân không đạt không cộng dồn. `measureRiskUsage`: đo mức đang dùng bằng lệnh thăm dò KL 0.
+
+### 30.2 Giao diện
+
+- `useRiskContext` (src/risk/useRiskContext.ts) là chỗ duy nhất nối với store và API (lệnh đang mở, vị thế, giá khớp, tiền khả dụng mẫu). Chưa tải xong thì trả null và form không chặn.
+- Form Đặt lệnh (`OrderTicket`, cả Bàn làm việc): lý do không đạt hiện ở khối đỏ (`data-testid="risk-failures"`), nút Đặt lệnh bị khóa, Enter trong ô nhập cũng không gửi.
+  Cảnh báo mềm ở khối vàng (`risk-warnings`) nhưng vẫn gửi được. Khu "Tình trạng hạn mức" (`risk-usage`) hiện % đã dùng của từng hạn mức, đổi màu vàng khi sắp chạm và đỏ khi vượt.
+- Rổ lệnh: mỗi chân đi qua bộ kiểm tra, lý do hiện theo từng chân; có chân không đạt thì khóa nút "Gửi cả rổ".
+- Chỉ dùng token màu `status-*` đã có. Màn cấu hình hạn mức và phân quyền làm ở Đợt 13.4.
+
+### 30.3 Giới hạn
+
+Chưa có dịch vụ số dư nên tiền khả dụng là số mẫu chung; kiểm tra chỉ ở giao diện (engine giả lập chưa chặn theo hạn mức); Demo đặt lệnh thẳng vào engine nên không đi qua lớp này.
