@@ -125,3 +125,28 @@ export function checkPositionConcentration(order: RiskOrder, ctx: RiskContext): 
     params: { symbol: order.symbol, used: rounded, max, value },
   }))
 }
+
+/** Lệnh thăm dò (KL 0) chỉ đo mức đang dùng, không tính thêm một lệnh mới. */
+const newOrderCount = (order: Pick<RiskOrder, 'qty'>): number => (order.qty > 0 ? 1 : 0)
+
+/** Luật 4a: số lệnh đang mở của một mã (cùng tài khoản), tính cả lệnh mới. */
+export function checkMaxOpenOrdersPerSymbol(order: RiskOrder, ctx: RiskContext): RiskCheckResult {
+  const count = openOrdersOf(order, ctx).filter((item) => item.symbol === order.symbol).length + newOrderCount(order)
+  const max = ctx.limits.maxOpenOrdersPerSymbol
+  return evaluateUsage('MAX_OPEN_ORDERS_SYMBOL', count, max, ctx.limits.warnRatio, () => ({
+    code: 'RISK_MAX_OPEN_ORDERS_SYMBOL',
+    field: 'symbol',
+    params: { symbol: order.symbol, count, max },
+  }))
+}
+
+/** Luật 4b: số lệnh đang mở của cả tài khoản, tính cả lệnh mới. */
+export function checkMaxOpenOrdersPerAccount(order: RiskOrder, ctx: RiskContext): RiskCheckResult {
+  const count = openOrdersOf(order, ctx).length + newOrderCount(order)
+  const max = ctx.limits.maxOpenOrdersPerAccount
+  return evaluateUsage('MAX_OPEN_ORDERS_ACCOUNT', count, max, ctx.limits.warnRatio, () => ({
+    code: 'RISK_MAX_OPEN_ORDERS_ACCOUNT',
+    field: 'account',
+    params: { account: order.account_no, count, max },
+  }))
+}
