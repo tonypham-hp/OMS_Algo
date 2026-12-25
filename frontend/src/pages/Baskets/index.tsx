@@ -1,6 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useOrders } from '@/hooks/useOrders'
+import { riskOrderFromLeg } from '@/risk/riskOrder'
+import { runBasketRiskChecks } from '@/risk/runRiskChecks'
+import { useRiskContext } from '@/risk/useRiskContext'
 import { ordersService } from '@/services/orders.service'
 import { useAuthStore } from '@/store/auth.store'
 import { useMarketStore } from '@/store/market.store'
@@ -44,9 +47,20 @@ export default function Baskets() {
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [notices, setNotices] = useState<Record<string, string>>({})
 
+  // Bộ kiểm tra rủi ro (Đợt 13.2): mọi chân của rổ đi qua, các chân cộng dồn vào nhau. Có chân không đạt thì không gửi cả rổ.
+  const riskContext = useRiskContext(accountNo, basket.legs.map((leg) => leg.symbol))
+  const risk = riskContext
+    ? runBasketRiskChecks(
+        basket.legs.flatMap((leg) => riskOrderFromLeg(accountNo, leg, riskContext.prices[leg.symbol]) ?? []),
+        riskContext,
+      )
+    : null
+  const riskLegs = basket.legs.filter((leg) => riskOrderFromLeg(accountNo, leg, riskContext?.prices[leg.symbol]) !== null)
+
   const refreshOrders = () => queryClient.invalidateQueries({ queryKey: ['orders'] })
 
   async function submit() {
+    if (risk?.blocked) return
     setSubmitError(null)
     setBusy(true)
     try {
@@ -106,6 +120,8 @@ export default function Baskets() {
         templates={templates}
         busy={busy}
         submitError={submitError}
+        risk={risk}
+        riskLegs={riskLegs}
         onChange={setBasket}
         onSubmit={() => void submit()}
         onSaveTemplate={saveAsTemplate}
