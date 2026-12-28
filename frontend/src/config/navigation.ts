@@ -1,6 +1,7 @@
 import {
   Activity,
   ChartLine,
+  Gauge,
   History,
   LayoutDashboard,
   LayoutPanelLeft,
@@ -45,6 +46,7 @@ export const NAV_SECTIONS: ReadonlyArray<NavSection> = [
       { label: 'Bảng giá', icon: Table2, path: '/bang-gia', permission: 'place_order' },
       { label: 'Đặt lệnh', icon: SquarePen, path: '/dat-lenh', permission: 'place_order' },
       { label: 'Sổ lệnh', icon: ListOrdered, path: '/so-lenh', permission: 'order_book' },
+      { label: 'Giám sát thuật toán', icon: Gauge, path: '/giam-sat-thuat-toan', permission: 'order_book' },
       { label: 'Vị thế', icon: Wallet, path: '/vi-the', permission: 'place_order' },
       { label: 'Rổ lệnh', icon: ShoppingBasket, path: '/ro-lenh', permission: 'place_order' },
       { label: 'Mẫu chiến lược', icon: LayoutTemplate, path: '/mau-chien-luoc', permission: 'place_order' },

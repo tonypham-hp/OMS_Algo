@@ -25,6 +25,7 @@ const PriceBoard = lazy(() => import('@/pages/PriceBoard'))
 const Alerts = lazy(() => import('@/pages/Alerts'))
 const Positions = lazy(() => import('@/pages/Positions'))
 const Baskets = lazy(() => import('@/pages/Baskets'))
+const AlgoMonitor = lazy(() => import('@/pages/AlgoMonitor'))
 const Forbidden = lazy(() => import('@/pages/Forbidden'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
@@ -75,6 +76,8 @@ export const routes: RouteObject[] = [
             children: [
               { path: '/so-lenh', element: page(OrderBook) },
               { path: '/so-lenh/:id', element: page(OrderDetail) },
+              // Giám sát lệnh thuật toán (Đợt 14): blotter cha-con, tiến độ so với lịch, hàng đợi ngoại lệ, sửa hàng loạt.
+              { path: '/giam-sat-thuat-toan', element: page(AlgoMonitor) },
             ],
           },
           {
