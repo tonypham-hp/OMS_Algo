@@ -4,6 +4,31 @@ Ghi các thay đổi đáng chú ý của frontend OMS Algo theo từng đợt p
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
 Bản 0.x là bản demo chạy với dữ liệu giả lập, chưa có backend.
 
+## [0.8.4-dev] - 2026-12-28 · Đợt 14 (14.1-14.5): Giám sát lệnh thuật toán nâng cao
+
+Thêm màn Giám sát lệnh thuật toán cho TWAP, VWAP, POV. Engine đã có ba loại lệnh này nên đợt này không đổi cách sinh lệnh con; toàn bộ phần tính toán là hàm thuần trong `src/algo/`.
+Thêm đúng 2 thư viện (MIT, đã ghi `docs/licenses.md`): `@tanstack/react-table` 8.21.3 và `@tanstack/react-virtual` 3.15.4. Biểu đồ dùng Recharts có sẵn.
+
+### Thêm
+- **14.1 Lịch kỳ vọng và tiến độ**: `src/algo/schedule.ts` (KL lũy kế kỳ vọng của TWAP, VWAP theo công thức của engine, POV theo KL thị trường), `src/algo/progress.ts`
+  (% thực tế so với % kỳ vọng: vượt lịch, đúng lịch, chậm lịch, chưa bắt đầu, không có lịch, đã xong; ngưỡng là tham số).
+- **14.2 Blotter cha-con**: trang `/giam-sat-thuat-toan` (mục "Giám sát thuật toán", quyền `order_book`). TanStack Table (dòng cha mở ra các lệnh con sinh theo lịch, chọn nhiều lệnh cha)
+  và TanStack Virtual (chỉ vẽ dòng đang nhìn thấy). API giả lập `GET /api/algo/overview`.
+- **14.3 Tiến độ trực quan**: cột tiến độ trong ô (thanh + vạch kỳ vọng; xanh = đúng/vượt lịch, vàng/đỏ = chậm lịch) và biểu đồ Recharts so đường khớp thực tế với đường kỳ vọng của lệnh đang chọn.
+- **14.4 Hàng đợi ngoại lệ và điều khiển**: `src/algo/exceptions.ts` (chậm lịch quá ngưỡng, hệ thống tạm dừng, lệnh con lỗi), `src/algo/controls.ts` (bảng luật Tạm dừng / Tiếp tục / Kết thúc sớm).
+  Tạm dừng không sinh lệnh con mới; tiếp tục bù phần lịch đã trôi; kết thúc sớm giữ phần đã khớp.
+- **14.5 Sửa hàng loạt và Demo**: `src/algo/bulk.ts` (lập kế hoạch chỉ áp lên lệnh được chọn, lệnh không áp được bị bỏ qua kèm lý do; thực thi không dừng khi một lệnh lỗi). Đổi tỷ lệ POV hàng loạt qua
+  `engine.updateAlgoParameters` (`PATCH /api/orders/:id/algo-parameters`). Kịch bản Demo 16: TWAP chậm lịch → ngoại lệ → tạm dừng/tiếp tục → kết thúc sớm.
+
+### Thay đổi
+- Đồng bộ danh sách mục điều hướng và số kịch bản Demo (16) trong test.
+
+### Giới hạn đã biết
+- Ngưỡng giám sát cố định tạm thời ở `src/algo/thresholds.ts`, chưa có màn cấu hình.
+- Trang Giám sát chưa truyền KL đã khớp từ các ngày trước (`baseQty`), nên TWAP/VWAP nhiều phiên đã khớp hôm trước hiện "vượt lịch". POV chưa loại KL thị trường trong lúc lệnh bị tạm dừng.
+- Ngoại lệ chỉ hiện ở trang Giám sát, chưa đẩy vào Trung tâm thông báo. Sửa hàng loạt không nguyên tử (từng lệnh một).
+- Vẫn giữ hậu tố `-dev`: `test:all` và Playwright toàn bộ chưa chạy trong đợt này (chỉ chạy các test của đợt).
+
 ## [0.7.1-dev] - 2026-12-25 · Đợt 13.1+13.2: Bộ kiểm tra rủi ro (hàm thuần) và gắn vào UI
 
 Thêm lớp kiểm tra rủi ro chạy sau các kiểm tra hợp lệ sẵn có và trước khi gửi lệnh. Không thay thế validate hiện có. Không thêm thư viện.

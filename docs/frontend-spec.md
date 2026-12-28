@@ -1279,3 +1279,107 @@ Engine giả lập vẫn kiểm tra lệnh khi nhận như cũ.
 ### 30.3 Giới hạn
 
 Chưa có dịch vụ số dư nên tiền khả dụng là số mẫu chung; kiểm tra chỉ ở giao diện (engine giả lập chưa chặn theo hạn mức); Demo đặt lệnh thẳng vào engine nên không đi qua lớp này.
+
+## 31. Giám sát lệnh thuật toán nâng cao (Đợt 14)
+
+Màn `/giam-sat-thuat-toan` (mục "Giám sát thuật toán" ở nhóm Giao dịch, quyền `order_book`) theo dõi lệnh TWAP, VWAP, POV: so tiến độ khớp thực tế với lịch
+kỳ vọng, xem lệnh con sinh theo lịch, xử lý lệnh lệch hoặc lỗi, điều khiển cả nhóm lệnh. Engine **đã có** ba loại lệnh này (mục 12); đợt này không đổi cách
+engine sinh lệnh con mà chỉ đọc lệnh để tính chỉ số. Mọi tính toán là hàm thuần trong `src/algo/` (không import React, store, API); trang `src/pages/AlgoMonitor/`
+chỉ ghép dữ liệu và hiển thị. Tái dùng: công thức chia lệnh `src/utils/schedule.ts` (cùng công thức engine nên lịch khớp lệnh con thật), nhãn lý do
+`src/explain/reasonText.ts`, nhãn trạng thái `src/config/orderStatus.ts`, Recharts, token màu `status-*`. Thư viện mới duy nhất: `@tanstack/react-table` 8.21.3
+và `@tanstack/react-virtual` 3.15.4 (MIT, xem `docs/licenses.md`).
+
+### 31.1 Lịch kỳ vọng và chỉ số tiến độ (14.1)
+
+`AlgoSpec` (`src/algo/types.ts`) mô tả tối thiểu một lệnh: loại, tổng KL, KL đã khớp từ các ngày trước (`baseQty`), khung giờ (TWAP, VWAP), chu kỳ (TWAP),
+tỷ lệ tham gia và trần (POV). `specFromOrder(order, parameters)` dựng từ lệnh cha; trả `null` nếu thiếu tham số bắt buộc (khi đó không có lịch).
+
+`src/algo/schedule.ts` tính **KL lũy kế** lệnh phải đạt:
+- **TWAP**: chia đều theo chu kỳ, `getTwapTarget`. Bậc mới bắt đầu ngay đầu chu kỳ; KL làm tròn LÊN bội số lô (100), chu kỳ cuối bằng tổng KL.
+  Ví dụ 6.000 CP, 10:00 → 11:00, chu kỳ 10 phút: 1.000 / 2.000 / ... / 6.000 tại 10:00, 10:10, ..., 10:50.
+- **VWAP**: chia theo tỷ trọng thanh khoản hình chữ U (hai đầu nặng gấp 3 lần giữa), chu kỳ 5 phút, `getVwapTarget`.
+- **POV**: không có lịch theo giờ; kỳ vọng = tỷ lệ tham gia x KL thị trường đã khớp từ lúc đặt lệnh, làm tròn XUỐNG bội số lô, không vượt tổng KL. Cần biết KL thị trường
+  (API trả `market_volume`); chưa biết thì kỳ vọng là `null`.
+- Trước giờ bắt đầu kỳ vọng = `baseQty`; từ giờ kết thúc = tổng KL. Lệnh nhiều phiên chỉ chia phần còn lại (`total - baseQty`).
+- `buildAlgoSchedule(spec)` trả các mốc (đầu mỗi chu kỳ và mốc kết thúc); POV chỉ dựng được khi truyền đường KL thị trường dự kiến.
+
+`src/algo/progress.ts` — `computeProgress({totalQty, executedQty, expectedQty, tolerancePct})`:
+
+| Điều kiện | Trạng thái |
+|---|---|
+| Khớp đủ tổng KL | `DONE` (bất kể lịch) |
+| Không có lịch | `NO_PLAN` |
+| Kỳ vọng 0 và chưa khớp gì | `NOT_STARTED` |
+| `actual% - expected%` > +ngưỡng | `AHEAD` (vượt lịch) |
+| `actual% - expected%` < -ngưỡng | `BEHIND` (chậm lịch) |
+| Còn lại (đúng bằng ngưỡng vẫn thuộc nhóm này) | `ON_TRACK` (đúng lịch) |
+
+Chênh lệch tính bằng điểm phần trăm của tổng KL (làm tròn 2 chữ số) và bằng CP. Ngưỡng là tham số; giá trị mặc định tạm thời cố định ở `src/algo/thresholds.ts`:
+đúng lịch trong ±5 điểm, vào hàng đợi ngoại lệ khi chậm từ 15 điểm.
+
+### 31.2 Blotter lệnh cha-con (14.2)
+
+- Dữ liệu: `GET /api/algo/overview` (API giả lập) trả mọi lệnh TWAP/VWAP/POV người dùng được xem (cùng quy tắc `canSeeOrder` với Sổ lệnh), mỗi lệnh kèm tham số, lệnh con và
+  `market_volume` (POV). Hook `useAlgoOverview` hỏi lại mỗi giây như Sổ lệnh. `buildAlgoRows` (hàm thuần) ghép lịch → tiến độ → ngoại lệ thành `AlgoRow`.
+- Bảng: TanStack Table với dữ liệu dạng cây (`getSubRows`: lệnh cha → lệnh con), dòng mở rộng (`getExpandedRowModel`), chọn dòng (`enableRowSelection` chỉ cho lệnh cha,
+  `enableSubRowSelection: false`). TanStack Virtual ảo hóa dòng: chỉ vẽ các dòng đang nhìn thấy (cao 64 px, bảng cuộn trong khung tối đa 26rem), nên danh sách nhiều lệnh và
+  nhiều lệnh con vẫn mượt. Bố cục lưới CSS (dòng ảo hóa đặt tuyệt đối), ngữ nghĩa `treegrid` / `row` / `gridcell`, `aria-level`, `aria-expanded`, `aria-selected`.
+- Cột: chọn, mở rộng, mã lệnh (bấm để xem biểu đồ), mã CK, Mua/Bán, loại, khớp và tiến độ, trạng thái, thao tác. Dòng con hiện KL khớp/KL của lệnh con, giá, trạng thái lệnh con và giờ tạo.
+
+### 31.3 Cột và biểu đồ tiến độ (14.3)
+
+- `ProgressCell`: thanh nhỏ trong ô, độ dài = % đã khớp, **vạch đứng** = % kỳ vọng theo lịch; dưới thanh là "% thực tế / % kỳ vọng", nhãn trạng thái và chênh lệch.
+  Màu: xanh (`status-success`) = đúng/vượt lịch hoặc đã xong; vàng (`status-warning`) = chậm lịch; đỏ (`status-danger`) = chậm tới mức lỗi (gấp đôi ngưỡng ngoại lệ);
+  xám (`status-neutral`) = chưa có lịch để so. Màu chọn bằng `toneOf` (hàm thuần, có test). Thanh có `role="progressbar"` và `aria-valuetext`.
+- Biểu đồ (Recharts, không thêm thư viện chart): đường **thực tế** (KL khớp lũy kế theo giờ khớp) và đường **kỳ vọng theo lịch** (bậc thang nét đứt) của lệnh đang chọn
+  (bấm mã lệnh hoặc "Xem" ở hàng đợi; mặc định lệnh có ngoại lệ đầu tiên, rồi lệnh đầu danh sách). Dữ liệu từ `buildAlgoSeries` (hàm thuần). POV không có lịch theo giờ nên
+  thay đường kỳ vọng bằng vạch ngang "Kỳ vọng hiện tại". Phía trên biểu đồ ghi KL thực tế và KL kỳ vọng hiện tại.
+
+### 31.4 Hàng đợi ngoại lệ và Tạm dừng / Tiếp tục / Kết thúc sớm (14.4)
+
+`detectExceptions` (`src/algo/exceptions.ts`, hàm thuần) liệt kê lệnh cần chú ý:
+
+| Mã | Điều kiện | Mức |
+|---|---|---|
+| `BEHIND_SCHEDULE` | chậm lịch từ ngưỡng ngoại lệ trở lên (>= 15 điểm; đúng bằng ngưỡng vẫn vào) | cảnh báo (vàng); chậm từ gấp đôi ngưỡng là lỗi (đỏ) |
+| `SYSTEM_PAUSED` | lệnh `PAUSED_SYSTEM`, kèm lý do (giá ngoài biên độ, dữ liệu trễ, kill switch...) | lỗi |
+| `CHILD_ERROR` | có lệnh con `REJECTED` hoặc `UNKNOWN` (chờ đối soát) | lỗi |
+
+Quy ước: lệnh đã kết thúc (hoàn tất, hủy, hết hạn) không có ngoại lệ; **người dùng tự tạm dừng** (`PAUSED_USER`) là chủ ý nên không báo chậm lịch; một lệnh có thể có nhiều ngoại lệ.
+Hàng đợi xếp lỗi trước cảnh báo, cùng mức giữ thứ tự. Mỗi mục có nút "Xem" mở biểu đồ của lệnh.
+
+Điều khiển (`src/algo/controls.ts`, bảng luật thuần; việc thật do engine `pauseOrder`, `resumeOrder`, `cancelOrder`):
+
+| Thao tác | Được phép khi | Trạng thái sau | Lệnh con |
+|---|---|---|---|
+| Tạm dừng | `ACTIVE`, `PARTIALLY_EXECUTED` | `PAUSED_USER` | hủy lệnh con đang chờ, **không sinh lệnh con mới** |
+| Tiếp tục | `PAUSED_USER` | `ACTIVE` (chưa khớp gì) hoặc `PARTIALLY_EXECUTED` | sinh lại theo lịch, bù phần lịch đã trôi trong lúc dừng |
+| Kết thúc sớm | mọi trạng thái còn hiệu lực (trừ đang chờ hủy) | `CANCELLED` (giữ phần đã khớp) | hủy lệnh con đang chờ, không sinh thêm |
+
+`PAUSED_SYSTEM` không tiếp tục trực tiếp (vận hành phải mở lại, có kiểm tra kill switch và dữ liệu giá). Nút bị khóa có lý do ở `title`. Kết thúc sớm không hoàn tác được nên
+bấm lần đầu chỉ xin xác nhận (nút đổi đỏ, bấm lần nữa mới hủy). Engine vẫn là nơi quyết định cuối: thao tác bị từ chối (vd đang trong phiên khóa sửa/hủy) hiện lỗi, không đổi trạng thái.
+
+### 31.5 Sửa hàng loạt và Demo (14.5)
+
+- Chọn nhiều lệnh (ô chọn ở dòng lệnh cha) → thanh "Sửa hàng loạt": Tạm dừng tất cả, Tiếp tục tất cả, Kết thúc sớm (có xác nhận), Đổi tỷ lệ POV (%).
+- `planBulkEdit(orders, selectedIds, change)` (hàm thuần): chỉ lệnh **được chọn** mới có thao tác; mỗi lệnh được kiểm riêng, lệnh không áp được vào `skipped` kèm lý do
+  (vd "Chỉ tiếp tục được lệnh người dùng đã tạm dừng"), không làm hỏng cả nhóm; id chọn trùng chỉ tính một lần.
+- Đổi tỷ lệ POV: tham gia là số nguyên 1–100; nếu nhập trần thì trần 1–100 và không nhỏ hơn tham gia; lệnh nào có tham gia mới vượt trần hiện tại của nó thì bị bỏ qua. Lệnh không phải POV
+  hoặc đã kết thúc bị bỏ qua. Thay đổi không hợp lệ thì không có thao tác nào.
+- `executeBulkPlan` chạy lần lượt từng lệnh; một lệnh bị engine từ chối không dừng các lệnh còn lại, kết quả gom thành "đã áp dụng N, bỏ qua M, lỗi K". Không có giao dịch
+  nguyên tử: lệnh nào đã áp dụng thì giữ nguyên.
+- Engine thêm `updateAlgoParameters` (API giả lập `PATCH /api/orders/:id/algo-parameters`): đổi `participation_pct` (và `max_pct`) của lệnh POV còn hiệu lực, tăng `version`,
+  ghi event `MODIFY`, **có hiệu lực từ nhịp kế tiếp** (engine đọc tham số mỗi nhịp); không đụng lệnh con đang chờ.
+- **Demo Scenario 16**: đặt TWAP 6.000 CP (10:00–11:00, chu kỳ 10 phút) → Core khớp chu kỳ đầu (đúng lịch) → 25 phút Core im lặng, chậm 33 điểm, lệnh vào hàng đợi ngoại lệ →
+  tạm dừng (không còn lệnh con, rời hàng đợi vì là chủ ý) → qua 10 phút vẫn không có lệnh con mới → tiếp tục (sinh lệnh con bù 3.000 CP, lại chậm lịch) → kết thúc sớm
+  (giữ 1.000 CP đã khớp, rời hàng đợi). Mỗi bước có điều kiện kiểm tra tự động; kịch bản chạy headless trong Vitest và 1 test Playwright (`e2e/algo-monitor-demo.spec.ts`).
+
+### 31.6 Giới hạn đã biết
+
+- Ngưỡng giám sát cố định tạm thời ở `src/algo/thresholds.ts`; chưa có màn cấu hình.
+- `baseQty` (KL khớp từ các ngày trước) mặc định 0 ở trang Giám sát: lệnh TWAP/VWAP nhiều phiên đã khớp từ hôm trước sẽ hiện "vượt lịch" so với lịch của ngày hôm nay.
+  Hàm thuần đã hỗ trợ `baseQty`; chỉ cần API cung cấp (backend thật).
+- POV tính kỳ vọng từ KL thị trường kể từ lúc đặt lệnh, chưa loại phần KL trong lúc lệnh bị tạm dừng (engine thì có bỏ phần này khi tiếp tục): sau tạm dừng lâu POV có thể hiện chậm lịch hơn thực tế.
+- Ngoại lệ chỉ tính và hiện trên trang Giám sát; chưa đẩy vào Trung tâm thông báo.
+- Sửa hàng loạt gọi API từng lệnh một (không nguyên tử). Chưa có sửa hàng loạt cho TWAP/VWAP (đổi khung giờ, chu kỳ).
+- `@tanstack/react-table` dùng dòng 8.21.3 (ổn định, API đã dùng rộng rãi) thay vì 9.x; React Compiler bỏ qua component bảng (cảnh báo `react-hooks/incompatible-library` được tắt có chủ ý ở một dòng).

@@ -94,6 +94,25 @@ export function useResumeOrder() {
   return useMutation({ mutationFn: ordersService.resumeOrder, onSuccess: invalidate })
 }
 
+/** Đợt 14: dữ liệu blotter lệnh thuật toán, hỏi lại mỗi giây như Sổ lệnh. */
+export function useAlgoOverview() {
+  const username = useAuthStore((state) => state.user?.username)
+  return useQuery({
+    queryKey: [ORDERS_KEY, username, 'algo-overview'],
+    queryFn: ordersService.getAlgoOverview,
+    refetchInterval: ORDERS_REFETCH_MS,
+  })
+}
+
+export function useUpdateAlgoParameters() {
+  const invalidate = useInvalidateOrders()
+  return useMutation({
+    mutationFn: ({ id, request }: { id: string; request: { participation_pct: number; max_pct?: number } }) =>
+      ordersService.updateAlgoParameters(id, request),
+    onSuccess: invalidate,
+  })
+}
+
 export function useCancelOrder() {
   const invalidate = useInvalidateOrders()
   return useMutation({ mutationFn: ordersService.cancelOrder, onSuccess: invalidate })
