@@ -61,6 +61,7 @@ import {
   type OrderAction,
 } from '@/utils/orderActions'
 import { getTwapTarget, getVwapTarget } from '@/utils/schedule'
+import { applyPovParameters } from '@/algo/bulk'
 import { countLevelsInLimit, planHuntSweep } from '@/utils/huntSweep'
 import { checkOrderCondition } from '@/conditions/adapter'
 import type { ConditionSnapshot } from '@/conditions/types'
@@ -1730,6 +1731,31 @@ export function createOrderEngine(options: EngineOptions = {}) {
     return parent
   }
 
+  /**
+   * Đổi tỷ lệ tham gia (và trần) của lệnh POV đang còn hiệu lực (Đợt 14.5, sửa hàng loạt). Có hiệu lực từ nhịp kế tiếp:
+   * stepPov đọc tham số mỗi nhịp. Không đổi KL hay giá nên không đụng lệnh con đang chờ.
+   */
+  function updateAlgoParameters(parentOrderId: string, change: { participationPct: number; maxPct?: number }, userId: string) {
+    const parent = requireParent(parentOrderId)
+    if (parent.strategy_type !== 'POV') throw new EngineError('Chỉ lệnh POV đổi được tỷ lệ tham gia', 422)
+    if (isTerminalStatus(parent.status) || parent.status === 'CANCEL_PENDING') {
+      throw new EngineError('Lệnh đã kết thúc hoặc đang chờ hủy, không đổi được tham số')
+    }
+    const current = parameters.get(parentOrderId) ?? []
+    const result = applyPovParameters(current, change)
+    if (result.error) throw new EngineError(result.error, 422)
+    const snapshotOf = (list: StrategyParameter[]) =>
+      JSON.stringify({
+        participation_pct: list.find((item) => item.parameter_code === 'participation_pct')?.parameter_value ?? null,
+        max_pct: list.find((item) => item.parameter_code === 'max_pct')?.parameter_value ?? null,
+      })
+    parameters.set(parentOrderId, result.parameters)
+    parent.version += 1
+    parent.updated_at = nowIso()
+    logEvent(parentOrderId, null, 'MODIFY', snapshotOf(current), snapshotOf(result.parameters), userId)
+    return parent
+  }
+
   function updateOrder(parentOrderId: string, request: UpdateOrderRequest, userId: string) {
     const parent = requireParent(parentOrderId)
     assertAllowed(parent, 'edit')
@@ -2299,6 +2325,7 @@ export function createOrderEngine(options: EngineOptions = {}) {
     resumeOrder,
     cancelOrder,
     updateOrder,
+    updateAlgoParameters,
     repriceOrder,
     getRepriceFields,
     markChildUnknown,
