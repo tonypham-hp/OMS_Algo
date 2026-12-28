@@ -1,3 +1,4 @@
+import type { AlgoOverviewItem } from '@/algo/types'
 import type {
   CreateOrderRequest,
   CreateOrderResponse,
@@ -27,4 +28,9 @@ export const ordersService = {
   pauseOrder: (parentOrderId: string) => http.post<ParentOrder>(`/api/orders/${parentOrderId}/pause`),
   resumeOrder: (parentOrderId: string) => http.post<ParentOrder>(`/api/orders/${parentOrderId}/resume`),
   cancelOrder: (parentOrderId: string) => http.post<ParentOrder>(`/api/orders/${parentOrderId}/cancel`),
+  /** Đợt 14: lệnh thuật toán kèm lệnh con, để dựng blotter cha-con. */
+  getAlgoOverview: () => http.get<AlgoOverviewItem[]>('/api/algo/overview'),
+  /** Đợt 14.5: đổi tỷ lệ tham gia (và trần) của lệnh POV. */
+  updateAlgoParameters: (parentOrderId: string, request: { participation_pct: number; max_pct?: number }) =>
+    http.patch<ParentOrder>(`/api/orders/${parentOrderId}/algo-parameters`, request),
 }

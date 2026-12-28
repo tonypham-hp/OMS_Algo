@@ -1,20 +1,13 @@
-import type { ChildOrder, ParentOrder, StrategyParameter } from '@/types'
+import type { ChildOrder, ParentOrder } from '@/types'
 import { detectExceptions, type AlgoException } from './exceptions'
 import { computeProgress, type AlgoProgress } from './progress'
 import { expectedQtyAt } from './schedule'
 import type { AlgoThresholds } from './thresholds'
-import { specFromOrder, type AlgoSpec } from './types'
+import { specFromOrder, type AlgoOverviewItem, type AlgoSpec } from './types'
+
+export type { AlgoOverviewItem } from './types'
 
 // Dòng của blotter lệnh thuật toán (Đợt 14.2): lệnh cha + lệnh con + chỉ số tiến độ + ngoại lệ. Hàm thuần.
-
-/** Dữ liệu một lệnh thuật toán do API `/api/algo/overview` trả về. */
-export interface AlgoOverviewItem {
-  order: ParentOrder
-  parameters: StrategyParameter[]
-  children: ChildOrder[]
-  /** KL khớp toàn thị trường từ lúc đặt lệnh (chỉ POV cần để tính kỳ vọng). null khi không có. */
-  market_volume: number | null
-}
 
 export interface AlgoRow {
   id: string

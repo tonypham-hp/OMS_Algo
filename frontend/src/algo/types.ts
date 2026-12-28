@@ -1,4 +1,4 @@
-import type { ParentOrder, StrategyParameter, StrategyType } from '@/types'
+import type { ChildOrder, ParentOrder, StrategyParameter, StrategyType } from '@/types'
 import { parseTimeToSeconds } from '@/utils/hose'
 
 // Đợt 14.1: lệnh thuật toán (TWAP, VWAP, POV) dưới dạng dữ liệu thuần, tách khỏi engine và giao diện.
@@ -11,6 +11,15 @@ export const ALGO_KINDS: ReadonlyArray<AlgoKind> = ['TWAP', 'VWAP', 'POV']
 
 export function isAlgoKind(strategy: StrategyType): strategy is AlgoKind {
   return strategy === 'TWAP' || strategy === 'VWAP' || strategy === 'POV'
+}
+
+/** Dữ liệu một lệnh thuật toán do API `/api/algo/overview` trả về. */
+export interface AlgoOverviewItem {
+  order: ParentOrder
+  parameters: StrategyParameter[]
+  children: ChildOrder[]
+  /** KL khớp toàn thị trường từ lúc đặt lệnh (chỉ POV cần để tính kỳ vọng). null khi không có. */
+  market_volume: number | null
 }
 
 /** Mô tả tối thiểu của một lệnh thuật toán: đủ để dựng lịch kỳ vọng. */

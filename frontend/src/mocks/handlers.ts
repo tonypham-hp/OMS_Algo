@@ -23,6 +23,7 @@ import type {
   UpdateOrderRequest,
 } from '@/types'
 import { apiGroupOf, getE2eFlags } from '@/testing/e2eHooks'
+import { isAlgoKind, type AlgoOverviewItem } from '@/algo/types'
 import { canSeeAccount, canSeeOrder } from './access'
 import { DEMO_USERS } from './data'
 import { positionsForUser } from './seedPositions'
@@ -435,6 +436,29 @@ export const handlers = [
     const body = (await request.json()) as RepriceOrderRequest
     return handleOrderAction(request, String(params.id), (username) =>
       orderEngine.repriceOrder(String(params.id), body, username),
+    )
+  }),
+
+  // ===== Giám sát lệnh thuật toán (Đợt 14) =====
+  // Mọi lệnh TWAP/VWAP/POV người dùng được xem, kèm tham số, lệnh con và KL thị trường (POV) để tính tiến độ ở client.
+  http.get('*/api/algo/overview', ({ request }) =>
+    handleUser(request, (user): AlgoOverviewItem[] =>
+      orderEngine
+        .listOrders()
+        .filter((order) => isAlgoKind(order.strategy_type) && order.status !== 'DRAFT' && canSeeOrder(user, order))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map((order) => {
+          const id = order.parent_order_id
+          const stats = order.strategy_type === 'POV' ? getOrderMarketStats(order, orderEngine.getSnapshot(id) ?? null, simNow(), marketTape.list) : null
+          return { order, parameters: orderEngine.getParameters(id), children: orderEngine.getChildren(id), market_volume: stats?.volume ?? null }
+        }),
+    ),
+  ),
+
+  http.patch('*/api/orders/:id/algo-parameters', async ({ request, params }) => {
+    const body = (await request.json()) as { participation_pct: number; max_pct?: number }
+    return handleOrderAction(request, String(params.id), (username) =>
+      orderEngine.updateAlgoParameters(String(params.id), { participationPct: body.participation_pct, maxPct: body.max_pct }, username),
     )
   }),
 
