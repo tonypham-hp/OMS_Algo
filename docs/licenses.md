@@ -4,6 +4,19 @@ Ghi giấy phép của các gói được thêm vào frontend từ Đợt 9. Gó
 React Query, Zustand, Recharts, zod, MSW, Playwright, Vitest…) đều là MIT hoặc Apache-2.0, xem `frontend/package.json`.
 Mỗi gói mới đều được kiểm giấy phép từ tarball trên npm **trước khi cài**, và cài đúng phiên bản đã kiểm (không dùng `^`).
 
+## Đợt 14 – Giám sát lệnh thuật toán nâng cao (v0.8.4-dev)
+
+| Gói | Phiên bản | Giấy phép | Loại | Ghi chú |
+|---|---|---|---|---|
+| `@tanstack/react-table` | 8.21.3 | MIT | dependency | Blotter lệnh cha-con: dữ liệu dạng cây, dòng mở rộng, chọn nhiều dòng |
+| `@tanstack/react-virtual` | 3.15.4 | MIT | dependency | Ảo hóa dòng của blotter cha-con (chỉ vẽ dòng đang nhìn thấy) |
+| `@tanstack/table-core` | 8.21.3 | MIT | kéo theo | Lõi không phụ thuộc framework của `react-table` |
+| `@tanstack/virtual-core` | 3.22.2 | MIT | kéo theo | Lõi không phụ thuộc framework của `react-virtual` |
+
+Đã đọc `LICENSE` trong tarball npm (`npm pack`) của cả 4 gói trước khi cài: "MIT License, Copyright (c) Tanner
+Linsley". Cài đúng phiên bản (`--save-exact`, không dùng `^`). `react-table` chọn dòng 8.21.3 (bản ổn định của API
+đã dùng rộng rãi) thay vì dòng 9.x mới; cả hai đều MIT và hỗ trợ React 19. Không có bản trả phí, không cần key.
+
 ## Đợt 11B – Biểu đồ nến (v0.5.1)
 
 | Gói | Phiên bản | Giấy phép | Loại | Ghi chú |
