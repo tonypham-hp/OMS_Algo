@@ -4,7 +4,7 @@ Hệ thống quản lý lệnh nâng cao (Advanced Order Management System) cho 
 Khách hàng và dealer đặt lệnh thuật toán (Stop, Stop Limit, Take Profit, Trailing Stop, OCO, Bracket, Iceberg, TWAP,
 VWAP, POV, HUNT). OMS tự chia thành lệnh con, gửi xuống Core, theo dõi khớp, xử lý lỗi và đối soát.
 
-> **Trạng thái:** bản demo frontend **v0.7.1-dev** ([CHANGELOG](CHANGELOG.md)): **đã tới Đợt 13.1 + 13.2**: bộ kiểm tra rủi ro trước khi gửi lệnh (hạn mức giá trị, khối lượng, tập trung vị thế, số lệnh đang mở, sức mua), gắn vào form đặt lệnh và rổ lệnh. Đợt 12 (12.1 → 12.6: điều kiện dùng chung, cảnh báo giá, trung tâm thông báo, GTD, PRO và TP/SL, rổ lệnh) đã hoàn thành; kịch bản Demo 15 chạy lại luồng này.
+> **Trạng thái:** bản demo frontend **v0.8.4-dev** ([CHANGELOG](CHANGELOG.md)): **Đợt 14 hoàn thành toàn bộ (14.1 → 14.5)**: giám sát lệnh thuật toán nâng cao (lịch kỳ vọng và tiến độ so với lịch của TWAP/VWAP/POV, blotter lệnh cha-con, cột và biểu đồ tiến độ, hàng đợi ngoại lệ với Tạm dừng/Tiếp tục/Kết thúc sớm, sửa hàng loạt); kịch bản Demo 16 chạy lại luồng này. Trước đó: Đợt 13.1 + 13.2 (bộ kiểm tra rủi ro trước khi gửi lệnh) và Đợt 12 (12.1 → 12.6: điều kiện dùng chung, cảnh báo giá, trung tâm thông báo, GTD, PRO và TP/SL, rổ lệnh).
 > Lệnh PRO chỉ đặt được trong ATO/ATC tại giá trần (mua) hoặc giá sàn (bán); trang Vị thế `/vi-the` hiện giá vốn trung bình,
 > mức TP/SL tính từ giá vốn và khoảng còn lại tới ngưỡng. Chạy độc lập bằng dữ liệu giả lập (MSW), có ghi chú "Dữ liệu demo" trên header. Backend chưa có code.
 
