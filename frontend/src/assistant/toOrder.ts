@@ -66,7 +66,7 @@ export function checkDraft(draft: OrderDraft, accountNo: string, context: OrderV
         rule.symbol,
         context.getAccount?.(accountNo) ?? { isForeign: false },
       )
-      errors.push(...blocking(violations).map(ruleMessage))
+      errors.push(...new Set(blocking(violations).map(ruleMessage)))
     }
     return { values: null, errors, blocker: TYPE_BLOCKER(draft.priceType) }
   }
@@ -75,5 +75,5 @@ export function checkDraft(draft: OrderDraft, accountNo: string, context: OrderV
   }
   const values = draftToFormValues(draft, accountNo)
   if (!values) return { values: null, errors: ['Bản nháp chưa đủ giá để đặt lệnh'], blocker: null }
-  return { values, errors: validateOrderValues(values, context).map((error) => error.message), blocker: null }
+  return { values, errors: [...new Set(validateOrderValues(values, context).map((error) => error.message))], blocker: null }
 }

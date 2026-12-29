@@ -1,6 +1,7 @@
 import { OrderBook3 } from '@/components/OrderBook3'
 import { selectQuote, useMarketStore } from '@/store/market.store'
 import { useUiStore } from '@/store/ui.store'
+import { OrderAssistant } from './OrderAssistant'
 import { OrderTicket } from './OrderTicket'
 import { PriceBoard } from './PriceBoard'
 
@@ -27,7 +28,8 @@ export default function PlaceOrder() {
       <div className="lg:col-start-2 lg:row-start-1">
         <SelectedOrderBook />
       </div>
-      <div className="lg:col-start-2 lg:row-start-2 2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
+      <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-2 2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
+        <OrderAssistant />
         <OrderTicket />
       </div>
     </div>
