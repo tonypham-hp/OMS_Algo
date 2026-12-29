@@ -115,5 +115,5 @@ export interface AssistantContext {
 export type ParseResult =
   | { kind: 'draft'; draft: OrderDraft }
   | { kind: 'cancel'; draft: CancelDraft }
-  | { kind: 'clarify'; partial: Extraction; questions: ClarifyQuestion[]; sourceText: string }
+  | { kind: 'clarify'; partial: Extraction; questions: ClarifyQuestion[]; sourceText: string; /** Câu trả lời vừa rồi không giúp được gì. */ notUnderstood?: boolean }
   | { kind: 'unknown'; message: string; examples: readonly string[] }

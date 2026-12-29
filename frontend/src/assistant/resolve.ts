@@ -16,7 +16,7 @@ export function unknownResult(message?: string): ParseResult {
 const verb = (side: Extraction['side']) => (side === 'SELL' ? 'bán' : 'mua')
 
 /** Các câu hỏi còn thiếu của một bản nháp đặt lệnh. Rỗng nghĩa là đủ thông tin. */
-function placeQuestions(ex: Extraction, ctx: AssistantContext): ClarifyQuestion[] {
+export function placeQuestions(ex: Extraction, ctx: AssistantContext): ClarifyQuestion[] {
   const questions: ClarifyQuestion[] = []
   const ask = (field: ClarifyQuestion['field'], text: string) => questions.push({ field, text })
 
