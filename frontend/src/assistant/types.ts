@@ -49,7 +49,18 @@ export interface CancelDraft {
   sourceText: string
 }
 
-export type OrderQuestionField = 'symbol' | 'qty' | 'price' | 'conditionValue' | 'conditionDirection' | 'priceConflict' | 'qtyLot'
+export type OrderQuestionField =
+  | 'side'
+  | 'symbol'
+  | 'qty'
+  | 'qtyLot'
+  | 'price'
+  | 'priceConflict'
+  | 'extraNumber'
+  | 'conditionValue'
+  | 'conditionDirection'
+  | 'conditionSymbol'
+  | 'cancelTarget'
 
 /** Câu hỏi làm rõ bằng tiếng Việt, kèm ô thông tin đang thiếu. */
 export interface ClarifyQuestion {
@@ -62,6 +73,8 @@ export interface Extraction {
   intent: 'PLACE' | 'CANCEL' | null
   side: Side | null
   symbol: string | null
+  /** Mọi mã tìm thấy trong câu (khác nhau từng đôi một). Nhiều hơn một thì phải hỏi lại. */
+  symbolCandidates: string[]
   /** Mã trông giống mã chứng khoán nhưng không có trong danh mục. */
   unknownSymbol: string | null
   qty: number | null
@@ -71,10 +84,20 @@ export interface Extraction {
   /** Số được nêu cùng ATO/ATC/MP (mâu thuẫn). */
   conflictingPrice: number | null
   condition: { operator: Condition['operator']; value: number } | null
+  /** Mã mà điều kiện nhắc tới, nếu khác mã của lệnh. */
+  conditionSymbol: string | null
   /** Có từ chỉ điều kiện ("nếu", "khi") nhưng chưa đọc được. */
   conditionUnreadable: boolean
   /** Điều kiện chưa rõ hướng (lên hay xuống). */
   conditionValueOnly: number | null
+  /** Câu có cả "mua" lẫn "bán" mà không phân biệt được. */
+  sideConflict: boolean
+  /** Câu hủy có nói "vừa đặt", tức chỉ rõ lệnh nào. */
+  cancelLast: boolean
+  /** Số còn thừa sau khi đã nhận KL và giá. */
+  extraNumbers: number[]
+  /** Những chỗ trợ lý đã diễn giải (ví dụ giá 85.5 hiểu là 85.500đ), để hiển thị lại. */
+  notes: string[]
 }
 
 export interface AssistantContext {

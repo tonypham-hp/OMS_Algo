@@ -3,7 +3,7 @@ import type { Condition } from '@/conditions/types'
 import type { PriceType } from './types'
 
 /** Từ chỉ lệnh mua. */
-export const BUY_WORDS = ['mua', 'gom', 'nhat'] as const
+export const BUY_WORDS = ['mua', 'gom'] as const
 /** Từ chỉ lệnh bán. */
 export const SELL_WORDS = ['ban', 'xa', 'ban ra', 'thanh ly'] as const
 
@@ -23,7 +23,6 @@ export const PRICE_TYPE_WORDS: ReadonlyArray<readonly [string, PriceType]> = [
   ['atc', 'ATC'],
   ['mtl', 'MP'],
   ['mp', 'MP'],
-  ['lo', 'LO'],
 ]
 
 /** Từ đứng trước giá. */
@@ -33,7 +32,7 @@ export const PRICE_MARKERS = ['gia', 'tai', 'o muc', 'muc', '@'] as const
 export const QTY_UNITS = ['cp', 'co phieu', 'co', 'c', 'cophieu'] as const
 
 /** Từ mở đầu một điều kiện. */
-export const CONDITION_STARTERS = ['neu', 'khi', 'luc', 'ma', 'if'] as const
+export const CONDITION_STARTERS = ['neu', 'khi', 'if'] as const
 
 /**
  * Cụm so sánh giá → toán tử của mô hình điều kiện dùng chung. Cụm dài đặt trước.
