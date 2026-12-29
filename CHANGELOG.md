@@ -4,6 +4,25 @@ Ghi các thay đổi đáng chú ý của frontend OMS Algo theo từng đợt p
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
 Bản 0.x là bản demo chạy với dữ liệu giả lập, chưa có backend.
 
+## [0.9.0-dev] - 2026-12-29 · Đợt 15: Trợ lý nháp lệnh tiếng Việt (offline)
+
+Thêm ô chat nhỏ ở trang Đặt lệnh: gõ một câu tiếng Việt, trợ lý soạn **bản nháp lệnh** để kiểm tra rồi mới Xác nhận gửi. Bộ phân tích tất định, chạy offline,
+không gọi mạng, không thêm thư viện nào. Trợ lý không bao giờ tự gửi lệnh. Chi tiết: `docs/frontend-spec.md` mục 32.
+
+### Thêm
+- **Bộ phân tích** (`src/assistant/`, toàn hàm thuần): từ điển từ khóa tiếng Việt, đọc số kiểu Việt Nam, câu mua/bán có giá, ATO/ATC/MP, bán hết theo vị thế, tên gọi mã, điều kiện giá
+  (dùng mô hình `Condition` của `src/conditions`), hủy lệnh vừa đặt.
+- **Câu hỏi làm rõ** bằng tiếng Việt khi thiếu hoặc mâu thuẫn (khối lượng, giá, mã, chiều, ATO kèm giá, điều kiện chưa rõ hướng...), trả lời ngắn nhiều lượt rồi ghép vào bản nháp.
+  Không hiểu thì trả "chưa hiểu, vui lòng thử theo mẫu" kèm câu mẫu.
+- **Bản nháp → lệnh thật qua luật có sẵn**: đổi sang dữ liệu Phiếu lệnh (LIMIT; điều kiện thành Stop Limit hoặc Take Profit), kiểm bằng `validateOrderValues` và bộ kiểm tra rủi ro Đợt 13.
+- **Điểm mở rộng LLM, tắt mặc định**: `IOrderAssistantAdapter`, `NullAdapter`, cờ `ENABLE_LLM_ASSISTANT = false`. Chưa implement adapter thật.
+- **UI**: `OrderAssistant` (ô nhập, bản nháp, nút Xác nhận gửi / Sửa lại / Hủy, câu hỏi làm rõ, câu mẫu).
+- **Test**: bảng 30 câu mẫu, luồng làm rõ, adapter, chuyển sang Phiếu lệnh, an toàn (không tự gửi, không gọi mạng, nguồn không import UI/service); 1 Playwright `e2e/order-assistant.spec.ts`.
+
+### Giới hạn
+- ATO, ATC, MP hiểu và kiểm theo luật phiên nhưng **chưa gửi được** vì hệ thống chưa có loại lệnh cha tương ứng; nút Xác nhận bị khóa kèm giải thích.
+- Một câu một lệnh; hiệu lực chỉ trong ngày; chưa hiểu lệnh thuật toán, rổ lệnh, GTD.
+
 ## [0.8.4-dev] - 2026-12-28 · Đợt 14 (14.1-14.5): Giám sát lệnh thuật toán nâng cao
 
 Thêm màn Giám sát lệnh thuật toán cho TWAP, VWAP, POV. Engine đã có ba loại lệnh này nên đợt này không đổi cách sinh lệnh con; toàn bộ phần tính toán là hàm thuần trong `src/algo/`.

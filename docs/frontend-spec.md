@@ -1383,3 +1383,61 @@ bấm lần đầu chỉ xin xác nhận (nút đổi đỏ, bấm lần nữa m
 - Ngoại lệ chỉ tính và hiện trên trang Giám sát; chưa đẩy vào Trung tâm thông báo.
 - Sửa hàng loạt gọi API từng lệnh một (không nguyên tử). Chưa có sửa hàng loạt cho TWAP/VWAP (đổi khung giờ, chu kỳ).
 - `@tanstack/react-table` dùng dòng 8.21.3 (ổn định, API đã dùng rộng rãi) thay vì 9.x; React Compiler bỏ qua component bảng (cảnh báo `react-hooks/incompatible-library` được tắt có chủ ý ở một dòng).
+
+## 32. Trợ lý nháp lệnh tiếng Việt (Đợt 15)
+
+Ô chat nhỏ ở trang Đặt lệnh (`/dat-lenh`, phía trên Phiếu lệnh): gõ một câu tiếng Việt, trợ lý hiểu thành **bản nháp lệnh** để người dùng kiểm tra rồi mới gửi.
+Bộ phân tích chính **tất định, chạy offline**, không gọi mạng, không cần LLM. Toàn bộ logic là hàm thuần ở `src/assistant/`, không import UI, service, hook hay store.
+
+### 32.1 Nguyên tắc an toàn
+
+- **Không bao giờ tự gửi lệnh.** Kết quả phân tích chỉ có bốn dạng: bản nháp đặt lệnh, bản nháp hủy lệnh, câu hỏi làm rõ, "chưa hiểu". Bản nháp luôn mang `status: 'DRAFT'` và `requiresConfirmation: true`.
+  Chỉ nút **Xác nhận gửi** ở UI mới gọi API (cùng đường `createOrder` với Phiếu lệnh).
+- **Không đoán bừa.** Thiếu khối lượng, giá, mã hoặc chiều thì hỏi lại bằng tiếng Việt. Những chỗ trợ lý phải diễn giải (giá gõ "85.5" hiểu là 85.500đ, giá đặt lấy bằng giá kích hoạt) được liệt kê ngay dưới bản nháp.
+- **Tái dùng luật có sẵn.** Bản nháp được đổi sang dữ liệu Phiếu lệnh và kiểm bằng `validateOrderValues` (bước giá, lô, biên độ, luật phiên, room ngoại), cộng bộ kiểm tra rủi ro Đợt 13. Lỗi nào chặn thì nút Xác nhận bị khóa và lỗi hiện bằng tiếng Việt.
+
+### 32.2 Câu hiểu được
+
+| Dạng | Ví dụ | Kết quả |
+|---|---|---|
+| Mua/bán có giá | `mua 1000 FPT giá 85.5` | LO, giá 85.500đ (dưới 1.000 là đơn vị nghìn đồng; `85k`, `118.000` cũng được) |
+| Loại giá đặc biệt | `đặt lệnh mua 500 HPG ATO`, `bán 200 MWG giá thị trường` | ATO, ATC, MP (không có giá) |
+| Bán hết | `bán hết MWG giá 62` | KL = vị thế đang giữ (cần biết vị thế; không chia hết lô 100 thì hỏi lại) |
+| Tên gọi | `bán 100 hòa phát giá 26` | tên lấy từ danh mục mã |
+| Điều kiện giá | `mua 2000 VNM nếu giá xuống dưới 80 trong phiên hôm nay` | dùng mô hình `Condition` của `src/conditions`; hiệu lực trong ngày |
+| Hủy | `hủy lệnh vừa đặt` | bản nháp hủy lệnh mở gần nhất còn hủy được của tài khoản |
+
+Viết có dấu hoặc không dấu đều được ("bạn" không bị hiểu thành "bán"). Điều kiện: "xuống dưới", "lên trên", "thấp hơn", "cao hơn", "xuống tới", "lên tới", `<`, `>`; đứng sau ("... nếu giá ...") hoặc đứng trước ("nếu giá ... thì ...").
+
+**Lệnh điều kiện** đổi sang loại lệnh sẵn có: mua khi giá lên trên và bán khi giá xuống dưới là **Stop Limit**; mua khi giá xuống dưới và bán khi giá lên trên là **Take Profit**.
+Không nêu giá đặt thì lấy bằng giá kích hoạt (ghi trong phần "đã mặc định" của bản nháp).
+
+### 32.3 Cấu trúc `src/assistant/`
+
+| File | Việc |
+|---|---|
+| `lexicon.ts` | từ điển từ khóa (đã bỏ dấu): mua/bán, hủy, loại giá, cụm điều kiện, câu mẫu |
+| `text.ts` | chuẩn hóa câu, đọc số kiểu Việt Nam (`1.000` = một nghìn, `85,5`, `85k`) |
+| `extract.ts` | bước 1: rút những gì hiểu được (không đoán) |
+| `resolve.ts` | bước 2: ra bản nháp, câu hỏi làm rõ hoặc "chưa hiểu" |
+| `parser.ts` | `parseOrderText` = extract rồi resolve |
+| `clarify.ts` | luồng làm rõ nhiều lượt: trả lời ngắn ("1000", "giá 85.5", "ATO", "dưới") ghép vào bản nháp |
+| `adapter.ts`, `config.ts`, `interpret.ts` | điểm mở rộng LLM (xem 32.4) |
+| `toOrder.ts` | bản nháp → dữ liệu Phiếu lệnh, kiểm bằng luật có sẵn |
+| `context.ts` | dựng ngữ cảnh (mã, tên gọi, vị thế, lệnh vừa đặt) từ dữ liệu ứng dụng |
+
+Khi không hiểu: "Chưa hiểu câu này. Vui lòng thử theo mẫu:" kèm các câu mẫu bấm vào được để điền lại ô nhập.
+
+### 32.4 Bộ hiểu LLM (điểm mở rộng, TẮT mặc định)
+
+- `IOrderAssistantAdapter` (`adapter.ts`): giao diện để cắm LLM thật về sau; `NullAdapter` là mặc định, offline, luôn trả "không hiểu thêm".
+- Cờ `ENABLE_LLM_ASSISTANT` (`config.ts`) = `false`. Chỉ khi cờ bật **và** bộ tất định không hiểu thì adapter mới được gọi.
+- Gợi ý của adapter bị làm sạch (mã phải có trong danh mục, số phải dương, loại giá hợp lệ) rồi đi qua cùng bước `resolve`; thiếu gì vẫn hỏi lại, kết quả vẫn chỉ là bản nháp có ghi chú "kiểm tra kỹ". Đợt 15 **chưa implement adapter thật** và không thêm thư viện gọi mạng/LLM nào.
+
+### 32.5 Giới hạn đã biết
+
+- **ATO, ATC, MP chỉ dừng ở bản nháp**: hiểu đúng và kiểm theo luật phiên, nhưng hệ thống hiện chưa có loại lệnh cha tương ứng (chỉ có LO, lệnh điều kiện, thuật toán), nên nút Xác nhận bị khóa kèm giải thích. Cần backend/engine hỗ trợ mới gửi được.
+- Một câu chỉ chứa một lệnh; câu có cả mua lẫn bán hoặc nhiều mã được hỏi lại. Điều kiện theo giá của mã khác mã đặt lệnh chưa hỗ trợ.
+- Hiệu lực chỉ là "trong ngày". Chưa hiểu GTD, thuật toán (TWAP/VWAP/POV), rổ lệnh, "lô" (1 lô = 100) hay "1 triệu đồng".
+- "Hủy lệnh vừa đặt" chỉ hủy lệnh mới nhất còn hủy được của tài khoản đầu tiên của người dùng; hủy lệnh khác thì dùng Sổ lệnh.
+- Từ điển và luật đọc câu viết tay, chưa bao phủ mọi cách nói; câu lạ rơi vào "chưa hiểu" hoặc câu hỏi làm rõ thay vì đoán.
